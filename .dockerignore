@@ -1,0 +1,10 @@
+*
+!Dockerfile
+!requirements.lock
+!app.py
+!search.py
+!e5.py
+!fetch.py
+!sources.json
+!metrics.json
+!index.html
