@@ -1,7 +1,7 @@
 <!doctype html><html lang="uz"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>UzbekSearch · Katalog</title>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#142d28;background:#f8f9f6;font:16px/1.5 system-ui}main{max-width:990px;margin:6vh auto;padding:24px}h1{font-size:42px;letter-spacing:-1.5px}form{display:flex;gap:9px;flex-wrap:wrap}input,select,button{border:1px solid #c9d2cf;border-radius:10px;padding:.8em;background:white;font:inherit;color:inherit}input{flex:1;min-width:180px}button,select{cursor:pointer}button{background:#14644f;color:white;border:0;padding-inline:20px}button:hover{background:#084d3c}small{display:block;color:#556862;font-size:14px;margin:16px 0}article{display:flex;gap:18px;align-items:center;background:white;padding:15px 18px;border-bottom:1px solid #dde4df}article span{flex:1}article b{font-variant-numeric:tabular-nums;white-space:nowrap}i{font:14px monospace;color:#599482}#chips button{padding:5px 12px;background:#e8eeea;color:#215a49;font-size:14px;margin:12px 5px 0 0}#chips button:hover{background:#d4e7db}section{border-radius:13px;overflow:hidden}body.embed{background:none}.embed main{margin:0;padding:0}.embed header{display:none}@media(max-width:600px){article{font-size:14px;gap:8px;padding:12px}article b{white-space:normal}input{width:100%;flex-basis:100%}}
-</style><main><header><small>ABBOSOV / SEARCH LAB</small><h1>UzbekSearch</h1><p>2 260 mahsulot · 2026-yil oktabrdagi katalog narxlari</p></header>
+</style><main><header><small>ABBOSOV / SEARCH LAB</small><h1>UzbekSearch</h1><p>Uzum · Asaxiy · Olcha · USD va so‘mda narx chegarasi</p></header>
 <form><input aria-label="Mahsulot" maxlength="200" required value="300 minggacha simsiz quloqchin"><select aria-label="Usul"><option value="rerank">Qayta saralash</option><option value="hybrid">Aralash qidiruv</option><option value="semantic">Semantik</option><option value="keyword">Kalit so‘z</option></select><button>Qidirish</button></form>
 <div id="chips"></div><small id="status" role="status"></small><section></section></main>
 <script>
@@ -18,9 +18,10 @@ async function run(event){
   $('section').replaceChildren();
   if(!response.ok)throw new Error(typeof d.detail==='string'?d.detail:'So‘rovni tekshiring');
   $('#status').textContent=(d.results.length?'Qidiruv  ·  '+d.ms+' ms':'Mos mahsulot topilmadi')+(d.cap!=null?'  /  '+money(d.cap)+' gacha':'')+'  /  '+d.normalized;
+  if(!d.results.length&&d.minimum_price_uzs)$('#status').textContent+=' · Eng arzon mos taklif '+money(d.minimum_price_uzs);
   d.results.forEach((r,i)=>{let a=document.createElement('article');for(let [tag,t] of [['i','0'+(i+1)],['span',r.title],['b',money(r.price)]]){let n=document.createElement(tag);n.textContent=t;a.append(n)}$('section').append(a)})
  }catch(e){if(current===generation)$('#status').textContent=e.message}
 }
-for(let q of ['беспроводные наушники','чангютгич','krosovka','300 minggacha simsiz quloqchin']){let b=document.createElement('button');b.textContent=q;b.onclick=()=>{$('input').value=q;run()};$('#chips').append(b)}
+for(let q of ['mackbook 1000 dollargacha','беспроводные наушники','чангютгич','krosovka','300 minggacha simsiz quloqchin']){let b=document.createElement('button');b.textContent=q;b.onclick=()=>{$('input').value=q;run()};$('#chips').append(b)}
 $('form').onsubmit=run;$('select').onchange=run;run()
 </script></html>

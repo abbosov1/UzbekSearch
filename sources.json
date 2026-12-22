@@ -13,5 +13,10 @@
     "url": "https://huggingface.co/Xenova/multilingual-e5-small/resolve/761b726dd34fb83930e26aab4e9ac3899aa1fa78/tokenizer.json",
     "sha256": "0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39",
     "bytes": 17082730
+  },
+  "retail.json": {
+    "url": "https://huggingface.co/spaces/abbosov/uzbeksearch/resolve/a51ec73c364a24269939779ad2b6d16d3d071a5b/data/retail.json",
+    "sha256": "b71b6f22ebd0002242528f8ef8c72e41a0dff0632d4e3030fc44413fa7096b4c",
+    "bytes": 814665
   }
 }

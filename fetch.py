@@ -1,10 +1,19 @@
 """Fetch public research inputs. Never execute downloaded code."""
 
-import subprocess, hashlib, concurrent.futures, sys, json
+import concurrent.futures
+import hashlib
+import json
+import os
+import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-from search import ASSETS
+
+SHARED = ROOT.parent / "PortfolioLab/assets"
+ASSETS = Path(
+    os.getenv("PORTFOLIO_ASSETS", SHARED if SHARED.exists() else ROOT / "data/assets")
+)
 
 sources = json.loads((ROOT / "sources.json").read_text())
 

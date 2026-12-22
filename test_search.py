@@ -1,8 +1,8 @@
 from fastapi.testclient import TestClient
-from app import app
-from search import parse
+
+from app import app, engine
 from benchmark import cases
-from app import engine
+from search import parse
 
 client = TestClient(app)
 
@@ -28,5 +28,61 @@ def test_price_is_not_a_model_number():
 
 def test_query_set_and_modes():
     assert all(labels for _, _, labels in cases(engine))
-    assert client.get("/search", params={"q": "televizor", "mode": "other"}).status_code == 422
-    assert client.get("/search", params={"q": "televizor", "k": 10000}).status_code == 422
+    assert (
+        client.get("/search", params={"q": "televizor", "mode": "other"}).status_code
+        == 422
+    )
+    assert (
+        client.get("/search", params={"q": "televizor", "k": 10000}).status_code == 422
+    )
+
+
+def test_budget_regression_macbook():
+    for q in [
+        "mackbook 1000 dollargacha",
+        "макбук 1000 долларгача",
+        "mac book 1,000 USD",
+        "макбук до 1000 долларов",
+        "macbook $1,000",
+        "makbuk 1k$ gacha",
+        "macbook 1000$gacha",
+    ]:
+        r = client.get("/search", params={"q": q, "k": 50}).json()
+        assert r["cap"] == 12_118_670 and r["currency"] == "USD"
+        assert len(r["results"]) == 15
+        assert r["results"][0]["price"] == 9_309_000
+        assert [x["price"] for x in r["results"]] == sorted(
+            x["price"] for x in r["results"]
+        )
+        for item in r["results"]:
+            assert "macbook neo" in item["title"].casefold()
+            assert item["price"] <= r["cap"]
+            assert item["url"].startswith(
+                ("https://asaxiy.uz/product/", "https://olcha.uz/oz/product/view/")
+            )
+
+
+def test_macbook_family_and_no_match():
+    for q in ("macbook pro $1000", "mackbook 5 dollar", "macbook air $1000"):
+        assert engine.rank(q)["results"] == []
+    assert engine.rank("macbook air $1000")["minimum_price_uzs"] == 14_905_000
+    results = engine.rank("macbook pro")["results"]
+    assert results and all("macbook pro" in r["title"].lower() for r in results)
+    assert not engine.rank("zzzzqwwer 1000 dollargacha")["results"]
+
+
+def test_model_numbers_and_currency():
+    assert parse("iPhone 15 500 USD") == ("iPhone 15", 6_059_335)
+    assert parse("MacBook Pro M3") == ("MacBook Pro M3", None)
+    assert parse("macbook 12 000 000 so‘mgacha") == ("macbook", 12_000_000)
+    assert parse("ноутбук 10 миллион сўмгача") == ("ноутбук", 10_000_000)
+    assert parse("macbook 1000 dollar 9 mln gacha") == ("macbook", 9_000_000)
+    assert parse("macbook 1.5k USD") == ("macbook", 18_178_005)
+    assert client.get("/search", params={"q": "$1000"}).status_code == 422
+
+
+def test_catalog_integrity():
+    assert len(engine.items) == 6061
+    assert len({r["id"] for r in engine.items}) == len(engine.items)
+    assert all(r["price"] > 0 for r in engine.items)
+    assert engine.vectors.shape == (len(engine.items), 384)

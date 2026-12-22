@@ -2,7 +2,21 @@
 
 [Try the browser demo](https://abbosov-uzbeksearch.static.hf.space/) · [Watch the walkthrough](https://abbosov-ml-portfolio.static.hf.space/search.mp4)
 
-Find Uzbek product listings from Latin Uzbek, Cyrillic Uzbek, Russian and imperfect spelling. A buyer can type “300 minggacha simsiz quloqchin” to look for wireless headphones priced up to 300,000 UZS. The catalog contains 2,260 products from an October 2026 snapshot. Prices can change.
+Search 6,061 offers in Uzbek Latin, Uzbek Cyrillic and Russian. [Try “mackbook 1000 dollargacha”](https://abbosov-uzbeksearch.static.hf.space/?q=mackbook%201000%20dollargacha). The demo corrects the product name and applies the dollar ceiling before ranking. The walkthrough shows the original version.
+
+## What changed in December
+
+The original catalog had no MacBooks. A dollar budget could inadvertently match a product weight like 1,000 grams. The new parser separates currencies, scales and model numbers. A query for a MacBook Pro also needs a matching product family. A Neo with an A18 Pro chip is a different laptop.
+
+| Source | Offers | Snapshot |
+|---|---:|---|
+| [Uzum via Kaggle](https://www.kaggle.com/datasets/kaggledotnet1/uzum-dataset) | 2,260 | October 2026 |
+| [Asaxiy](https://asaxiy.uz/) | 1,840 | December 20, 2026 |
+| [Olcha](https://olcha.uz/oz/) | 1,961 | December 20, 2026 |
+
+A product offered by two stores counts twice. Colors and storage capacities can have separate offers. The new cards link to their original stores. Some source pages failed or redirected during collection. Prices and availability can change.
+
+Dollar conversion uses the [Central Bank of Uzbekistan](https://cbu.uz/uz/arkhiv-kursov-valyut/) rate of 12,118.67 UZS per USD dated December 19. In this snapshot, 15 of the 90 MacBook offers cost at most 12,118,670 UZS. They are all Neo variants. A request for an Air at the same budget gives an empty result and displays the minimum Air price separately. These checks are covered in [test_search.py](test_search.py).
 
 ## Retrieval experiment
 
@@ -10,14 +24,16 @@ The system extracts an upper price bound and filters eligible products before ra
 
 | Method | Recall@20 | NDCG@10 | Warm CPU p95 |
 |---|---:|---:|---:|
-| Word TF-IDF | 0.284 | 0.391 | 1.35 ms |
-| E5 | 0.323 | 0.476 | 9.41 ms |
-| Hybrid + vocabulary | 0.681 | 0.847 | 15.55 ms |
-| Hybrid + reranking | 0.706 | 0.873 | 17.54 ms |
+| Word TF-IDF | 0.201 | 0.403 | 2.40 ms |
+| E5 | 0.219 | 0.519 | 11.56 ms |
+| Hybrid + vocabulary | 0.429 | 0.826 | 22.92 ms |
+| Hybrid + reranking | 0.443 | 0.850 | 22.69 ms |
 
 [Measurements and slices](metrics.json) cover 40 authored intents with six variations each. Each query has binary relevance derived from title prefixes and an optional price ceiling. The same vocabulary influences matching and scoring, which favors the lexical rules. The set includes development examples. These numbers measure a proxy on this catalog. They cannot establish user preference, commercial lift or performance at larger scale. Timing excludes index construction and HTTP.
 
-The main error to investigate is a title that mentions the requested object as an accessory. The engine also lacks a calibrated no-result threshold for unfamiliar products. The next evaluation uses the shuffled candidate pool in `data/blind-pool.csv`. Grade each product as irrelevant, partially relevant or directly relevant and reconcile disagreements before comparing methods on judged queries.
+The [first run](metrics-v1.json) used 2,260 products and scored 0.873 for reranked NDCG@10. The expanded catalog changes the relevance sets. For example, Recall@20 necessarily falls for queries with many more than 20 relevant offers. The two scores describe different catalogs. The dollar and MacBook cases are separate regression tests.
+
+The main error to investigate is a title that mentions the requested object as an accessory. The engine also lacks a calibrated no-result threshold for unfamiliar products. The next evaluation uses the shuffled candidate pool in `data/blind-pool-v2.csv`. Grade each product as irrelevant, partially relevant or directly relevant and reconcile disagreements before comparing methods on judged queries.
 
 ## Run locally
 
@@ -32,8 +48,20 @@ OPENBLAS_NUM_THREADS=1 .venv/bin/python benchmark.py
 OPENBLAS_NUM_THREADS=1 .venv/bin/python -m uvicorn app:app --host 127.0.0.1 --port 8792
 ```
 
-Open [the demo](http://127.0.0.1:8792/) or try the [OpenAPI explorer](http://127.0.0.1:8792/docs). Use `GET /search?q=krosovka&mode=rerank&k=5`. Setting `PORTFOLIO_ASSETS` overrides the default asset directory. Only catalog IDs, titles and prices from products.csv enter the index. The [source archive](https://www.kaggle.com/datasets/kaggledotnet1/uzum-dataset) stays local. Its embedded metadata and listing differ on license labels, so this repository ships no catalog records or vectors.
+Open [the demo](http://127.0.0.1:8792/) or try the [OpenAPI explorer](http://127.0.0.1:8792/docs). Use `GET /search?q=krosovka&mode=rerank&k=5`. Setting `PORTFOLIO_ASSETS` overrides the default asset directory. The checksum-pinned downloads include the merged December supplement and the October source archive. The [source archive](https://www.kaggle.com/datasets/kaggledotnet1/uzum-dataset) stays local. Its embedded metadata and listing differ on license labels, so this repository ships no catalog records or vectors.
 
+
+## Collect another snapshot
+
+The standard setup above uses the pinned release. Collection is optional. Install the additional packages in `requirements-collect.txt` to use the two store adapters. The collector visits public category pages at a limited rate. It skips unavailable pages and stops on authorization or rate-limit responses. The merge keeps one offer per store and normalized title, and records the listed full price, URL, synthetic ID and shop. The resulting file stays local until reviewed.
+
+```bash
+uv pip install --python .venv/bin/python -r requirements-collect.txt
+.venv/bin/python collect_catalog.py
+.venv/bin/python merge_catalog.py
+```
+
+The next snapshot is written to `data/retail.json`. To promote it, publish the reviewed public cards, update the pinned source URL and checksum in `sources.json`, then rebuild the index and rerun the tests and benchmark. Never merge successive snapshots without reconciling duplicate offers.
 
 ## Browser and container versions
 
@@ -47,6 +75,6 @@ npm ci --prefix browser
 python -m http.server 8793 --bind 127.0.0.1 --directory data/site
 ```
 
-The local build includes the model and tokenizer. Remote pages fetch those two files from the pinned Hugging Face revision and check their hashes. The catalog view contains only public product titles, prices and IDs. Kaggle's API labels the archive Apache 2.0, while the template packaged inside reports CC0. Review the dataset terms before redistributing data.
+The local build includes the model and tokenizer. Remote pages fetch those two files from the pinned Hugging Face revision and check their hashes. The browser stores one signed byte per embedding component and a separate scale per product. The 6,061 title vectors take about 2.35 MB. Kaggle's API labels the archive Apache 2.0, while the template packaged inside reports CC0. Review the dataset terms before redistributing data.
 
 The Dockerfile builds the FastAPI service on port 7860. Building requires outbound access to PyPI, Kaggle and Hugging Face. Do not include private datasets or credentials in the build context.

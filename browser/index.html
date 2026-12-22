@@ -1,13 +1,13 @@
 <!doctype html>
-<html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>UzbekSearch · Abbosov</title><link rel="stylesheet" href="design.css"></head>
+<html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>UzbekSearch · Abbosov</title><link rel="stylesheet" href="design.css?v=2"></head>
 <body><main><header><a href="https://abbosov-ml-portfolio.static.hf.space/" target="_blank" rel="noopener">ABBOSOV / ML PORTFOLIO</a><span>LOCAL INFERENCE &nbsp; • &nbsp; UZ</span></header>
-<h1>UzbekSearch</h1><p>O‘zbekcha yoki ruscha yozing. Qidiruv narx chegarasini ajratadi va 2 260 ta mahsulot ichidan moslarini topadi.</p>
+<h1>UzbekSearch</h1><p>O‘zbekcha yoki ruscha yozing. <b id="count">…</b> ta mahsulotni so‘m yoki dollardagi budjet bilan qidiring.</p>
 <section><form id="form"><label for="q">Mahsulot yoki tavsif</label><div class="line"><input id="q" style="flex:1 1 260px" value="300 minggacha simsiz quloqchin" maxlength="200" required><button id="go">Qidirish →</button></div>
-<div class="chips"><button type="button">до 300000 беспроводные наушники</button><button type="button">болалар кроссовки</button><button type="button">dazmol 500 minggacha</button></div>
+<div class="chips"><button type="button">mackbook 1000 dollargacha</button><button type="button">до 300000 беспроводные наушники</button><button type="button">болалар кроссовки</button><button type="button">dazmol 500 minggacha</button></div>
 <label><input id="semantic" type="checkbox"> E5 semantik qidiruvini ham qo‘shish</label>
-<small>Tezkor rejimda so‘z va harf mosligi hisoblanadi. E5 tanlansa birinchi safar taxminan 150 MB yuklanadi. So‘rov brauzerda qoladi.</small></form></section>
+<small><a id="rate" href="https://cbu.uz/uz/arkhiv-kursov-valyut/" target="_blank" rel="noopener"></a></small><br><small>Tezkor rejimda so‘z va harf mosligi hisoblanadi. E5 tanlansa birinchi safar taxminan 150 MB yuklanadi. So‘rov brauzerda qoladi.</small></form></section>
 <div id="status" role="status">Katalog tayyorlanmoqda…</div><button type="button" id="skip" hidden>Tezkor natijalarni ko‘rsatish</button><div id="out" class="grid"></div>
-<p style="margin-top:24px"><small>2026-yil oktabrdagi katalog. Narxlar o‘zgargan bo‘lishi mumkin. Mustaqil tadqiqot loyihasi.</small></p>
+<p style="margin-top:24px"><small id="dates"></small></p>
 <footer><span><a href="https://github.com/abbosov1/UzbekSearch">Python API va benchmark</a> · <a href="https://www.kaggle.com/datasets/kaggledotnet1/uzum-dataset">Kaggle / kaggledotnet1</a></span><a href="https://abbosovm.uz/" target="_blank" rel="noopener">abbosovm.uz ↗</a></footer></main>
 <script type="module">
 const $=id=>document.getElementById(id);
@@ -25,30 +25,58 @@ function norm(q){
  for(const [a,b] of Object.entries(data.aliases))s=s.replaceAll(' '+a+' ',' '+b+' ');
  return clean([...s].map(c=>data.alphabet[c]??c).join(''));
 }
+let rules;
 function parse(q){
- let cap=Infinity;
- const units='([0-9]+(?:[.,][0-9]+)?)\\s*(ming|тысяч|тыс|million|mln|млн|k)?\\s*(?:so[‘’ʻ\\x27]?m|сум)?';
- const pattern=new RegExp('(?:^|\\s)(?:(?:до|max)\\s+'+units+'(?=\\s|$)|'+units+'\\s*(?:gacha|dan arzon|гача))','giu');
- q=q.replace(pattern,(_,a,b,c,d)=>{
-  const u=(b||d||'').toLowerCase();
-  cap=Math.min(cap,Math.round(Number((a||c).replace(',','.'))*(['million','mln','млн'].includes(u)?1e6:u?1e3:1)));
+ let cap=Infinity,usd=false;
+ q=q.replace(new RegExp('(?<![\\p{L}\\p{N}])((?:iphone|айфон|ayfon|macbook|mackbook|макбук|pixel|redmi)\\s+\\d{2})\\s+(?=\\d{3}\\s*'+rules.usd+')','giu'),'$1 · ');
+ q=q.replace(rules.amount,(...args)=>{
+  const m=args.at(-1);
+  if(!m.prefix&&!m.end&&!m.before&&!m.currency)return args[0];
+  const raw=m.value.replace(/[\s.,](?=\d{3}(?:\D|$))/g,'').replace(',','.');
+  const unit=(m.scale||'').toLowerCase();
+  const mult=/^(mln|million|млн|миллион)/.test(unit)?1e6:unit?1e3:1;
+  const dollars=!!m.before||rules.currency.test(m.currency||'');
+  const price=Math.min(Number.MAX_SAFE_INTEGER,Math.floor(Number(raw)*mult*(dollars?data.snapshot.usd_uzs:1)+1e-6));
+  if(price<cap){cap=price;usd=dollars}
   return ' ';
  });
- return [q.trim(),cap];
+ return [q.replaceAll('·',' ').trim(),cap,usd];
+}
+function eligible(keywords){
+ const brand=keywords.filter(k=>rules.focus.includes(k));
+ if(!brand.length)return ()=>true;
+ const strictNumbers=brand.some(b=>['macbook','iphone','ipad','galaxy','redmi','pixel','playstation'].includes(b));
+ const required=keywords.filter(k=>brand.includes(k)||rules.models.includes(k)||strictNumbers&&/^\d+$/.test(k));
+ const accessories=keywords.some(t=>rules.accessories.includes(t));
+ const lines=brand.includes('macbook')?keywords.filter(t=>['pro','air','neo'].includes(t)):[];
+ return p=>lines.every(t=>p.clean.includes('macbook '+t))&&required.every(t=>p.words.includes(t))&&(accessories||!p.words.some(t=>rules.accessories.includes(t)));
+}
+const dollars=uzs=>'$'+(uzs/data.snapshot.usd_uzs).toLocaleString('en-US',{maximumFractionDigits:2});
+function cardFor(p,usd){
+ const card=node('article','');
+ const store=p.source||'uzum';
+ const link=p.url&&/^https:\/\/(?:asaxiy\.uz\/product|olcha\.uz\/oz\/product\/view)\/[a-z0-9_-]+$/i.test(p.url);
+ const source=node(link?'a':'small',link?store.toUpperCase()+' ↗':'UZUM / '+p.id);
+ if(link){source.href=p.url;source.target='_blank';source.rel='noopener noreferrer'}
+ card.append(source,node('h2',p.title),node('b',usd?dollars(p.price):money(p.price),'price'));
+ if(usd)card.append(node('small',money(p.price)));
+ return card;
 }
 async function search(){
  if(!data)return;
- const [q,cap]=parse($('q').value);
+ const [q,cap,usd]=parse($('q').value);
  const query=norm(q);
  $('out').replaceChildren();
  if(!query){$('status').textContent='Mahsulot nomini yozing.';return}
- const keys=query.split(' ').filter(k=>k.length>1&&!['va','uchun'].includes(k));
+ const keys=query.split(' ').filter(k=>k.length>1&&!rules.stop.includes(k));
+ const words=keys.filter(k=>!/^\d+$/.test(k));
+ const ok=eligible(keys);
  const grams=terms(query);
- let emb,dot,mode='Tezkor';
+ let emb,mode='Tezkor';
  for(const btn of document.querySelectorAll('form button,input'))btn.disabled=true;
  try{
   if($('semantic').checked){
-   $('status').textContent='E5 yuklanmoqda. Birinchi so‘rov bir necha daqiqa olishi mumkin…';
+   $('status').textContent='E5 yuklanmoqda. Birinchi so‘rov biroz vaqt olishi mumkin…';
    const skip=$('skip');
    skip.hidden=false;
    let stop,byUser=false;
@@ -57,15 +85,15 @@ async function search(){
    skip.onclick=()=>{byUser=true;stop()};
    try{
     const e=await Promise.race([import('./e5.bundle.js'),cancelled]);
-    dot=e.dot;
     if(!vec){
-     const response=await Promise.race([fetch('./vectors.bin'),cancelled]);
+     const response=await Promise.race([fetch('./titles.i8.bin'),cancelled]);
      if(!response.ok) throw Error('Index');
-     const v=new Float32Array(await Promise.race([response.arrayBuffer(),cancelled]));
-     if(v.length!==data.products.length*384)throw Error('Index');
-     vec=v;
+     const buf=await Promise.race([response.arrayBuffer(),cancelled]);
+     const size=data.products.length;
+     if(buf.byteLength!==size*388)throw Error('Index');
+     vec={scale:new Float32Array(buf,0,size),values:new Int8Array(buf,size*4)};
     }
-    emb=await Promise.race([e.encode(q,true),cancelled]);
+    emb=await Promise.race([e.encode(query,true),cancelled]);
     mode='E5 + leksik';
    }catch(err){
     if(!byUser)console.warn(err);
@@ -73,31 +101,63 @@ async function search(){
     $('semantic').checked=false;
    }finally{clearTimeout(timer);skip.hidden=true;skip.onclick=null}
   }
-  let items=[];
+  let minimum=Infinity;
+  const items=[];
   for(const [i,p] of data.products.entries()){
-   if(p.price>cap)continue;
+   if(!ok(p))continue;
+   if(p.price>cap){
+    if(keys.includes('macbook')&&keys.every(t=>p.words.includes(t)))minimum=Math.min(minimum,p.price);
+    continue;
+   }
    let overlap=0;
    for(const g of grams)if(p.grams.has(g))overlap++;
    const coverage=keys.filter(k=>p.words.some(w=>w.startsWith(k))).length/Math.max(1,keys.length);
-   const char=overlap/Math.sqrt(grams.size*p.grams.size);
-   const dense=emb?Math.max(0,Math.min(1,(dot(emb,vec.subarray(i*384,(i+1)*384))-.68)/.3)):0;
-   if(coverage===0 && char<.12 && dense<.55)continue;
+   const char=overlap/Math.sqrt(grams.size*p.grams.size||1);
+   let cosine=0;
+   if(emb){
+    for(let j=0;j<384;j++)cosine+=emb[j]*vec.values[i*384+j];
+    cosine*=vec.scale[i];
+   }
+   const dense=emb?Math.max(0,Math.min(1,(cosine-.68)/.3)):0;
+   if(words.length&&!words.some(t=>p.words.some(w=>w.startsWith(t)))&&char<.23&&cosine<.865)continue;
+   if(!coverage&&char<.24&&cosine<.865)continue;
    items.push({p,score:.55*dense+.45*char+.46*coverage+.11*Number(p.clean.includes(query))});
   }
-  const hits=items.sort((a,b)=>b.score-a.score).slice(0,12);
-  $('status').textContent=mode+' · '+query+(cap===Infinity?'':' · ≤ '+money(cap))+' · '+(hits.length?hits.length+' ta natija':'Mos mahsulot yo‘q');
-  for(const {p} of hits){
-   const card=node('article','');
-   card.append(node('small','UZUM / '+p.id),node('h2',p.title),node('b',money(p.price),'price'));
-   $('out').append(card);
+  const byPrice=cap<Infinity&&keys.includes('macbook')&&keys.every(k=>['macbook','air','neo','pro'].includes(k));
+  items.sort((a,b)=>byPrice?a.p.price-b.p.price:b.score-a.score||a.p.price-b.p.price);
+  const limit=cap===Infinity?'':' · ≤ '+(usd?dollars(cap)+' ('+money(cap)+')':money(cap));
+  $('status').textContent=mode+' · '+query+limit+' · '+(items.length?items.length+' ta natija':'Mos mahsulot topilmadi')+(byPrice&&items.length?' · arzonidan boshlab':'');
+  let offset=0;
+  function showMore(){
+   for(const {p} of items.slice(offset,offset+15))$('out').append(cardFor(p,usd));
+   offset+=15;
+   if(offset<items.length){
+    const more=node('button','Yana '+Math.min(15,items.length-offset)+' ta natija');
+    more.style.gridColumn='1 / -1';
+    more.onclick=()=>{more.remove();showMore()};
+    $('out').append(more);
+   }
+  }
+  showMore();
+  if(!items.length){
+   const reason=minimum<Infinity?'Budjetga mos variant topilmadi. Katalogdagi eng arzon mos taklif '+money(minimum)+' ('+dollars(minimum)+').':cap===Infinity?'Boshqa mahsulot nomini sinab ko‘ring.':'Katalogda shu narxgacha mos mahsulot yo‘q. Narx chegarasini oshirib ko‘ring.';
+   $('out').append(node('p',reason));
   }
  }finally{for(const btn of document.querySelectorAll('form button,input'))btn.disabled=false}
 }
 $('form').onsubmit=e=>{e.preventDefault();search()};
 for(const b of document.querySelectorAll('.chips button'))b.onclick=()=>{$('q').value=b.textContent;search()};
 try{
- data=await (await fetch('./catalog.json')).json();
- for(const p of data.products){p.clean=clean(p.title);p.grams=terms(p.clean);p.words=p.clean.split(' ')}
+ data=await (await fetch('./catalog.json?v=20261220-2')).json();
+ rules=data.price_filter;
+ rules.amount=new RegExp(rules.pattern,'giu');
+ rules.currency=new RegExp('^'+rules.usd+'$','iu');
+ $('count').textContent=data.products.length.toLocaleString('ru-RU');
+ $('dates').textContent='Asaxiy va Olcha · '+data.snapshot.date+'. Uzum · 2026-yil oktabr. Narxlar va mahsulot mavjudligi o‘zgarishi mumkin.';
+ $('rate').textContent='1 USD = '+data.snapshot.usd_uzs.toLocaleString('ru-RU')+' so‘m · Markaziy bank, '+data.snapshot.rate_date;
+ for(const p of data.products){p.clean=clean(p.title).replace(/\bmac book\b/g,'macbook').replace(/ narxi uchun top$/,'');p.grams=terms(p.clean);p.words=p.clean.split(' ')}
+ const initial=new URLSearchParams(location.search).get('q')?.trim();
+ if(initial)$('q').value=initial.slice(0,200);
  await search();
 }catch(err){$('status').textContent='Katalog ochilmadi. Sahifani yangilang.';console.error(err)}
 </script></body></html>
