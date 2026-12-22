@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>UzbekSearch · Abbosov</title><link rel="stylesheet" href="design.css?v=2"></head>
+<body><main><header><a href="https://abbosov-ml-portfolio.static.hf.space/lab.html#shopping" target="_blank" rel="noopener">← ML Studio</a><span>LOCAL INFERENCE &nbsp; • &nbsp; UZ</span></header>
+<h1>UzbekSearch</h1><p>O‘zbekcha yoki ruscha yozing. <b id="count">…</b> ta mahsulotni so‘m yoki dollardagi budjet bilan qidiring.</p>
+<section><form id="form"><label for="q">Mahsulot yoki tavsif</label><div class="line"><input id="q" style="flex:1 1 260px" value="300 minggacha simsiz quloqchin" maxlength="200" required><button id="go">Qidirish →</button></div>
+<div class="chips"><button type="button">mackbook 1000 dollargacha</button><button type="button">до 300000 беспроводные наушники</button><button type="button">болалар кроссовки</button><button type="button">dazmol 500 minggacha</button></div>
+<details id="filters"><summary>Do‘kon, xotira va saralash</summary>
+<div class="grid"><label>Do‘kon<select id="store"><option value="">Barchasi</option></select></label>
+<label>Operativ xotira<select id="ram"><option value="0">Har qanday</option><option value="8">8 GB+</option><option value="16">16 GB+</option><option value="32">32 GB+</option></select></label>
+<label>Xotira<select id="disk"><option value="0">Har qanday</option><option value="128">128 GB+</option><option value="256">256 GB+</option><option value="512">512 GB+</option><option value="1024">1 TB+</option></select></label>
+<label>Saralash<select id="sort"><option value="">Moslik</option><option value="low">Eng arzon</option><option value="high">Eng qimmat</option></select></label>
+</div><small>Xotira sarlavhadan ajratiladi, aniqlanmagan variantlar filtrga tushmaydi.</small></details>
+<div class="line"><button type="button" id="speak">Ovoz bilan qidirish</button><label style="cursor:pointer;text-decoration:underline">Rasm orqali izlash<input hidden id="photo" type="file" accept="image/*"></label><button type="button" id="saved">Saqlanganlar</button></div>
+<small id="assist">Rasm uchun CLIP · 101 MB. Ovozli qidiruv brauzer nutq xizmatiga murojaat qilishi mumkin.</small>
+<label><input id="semantic" type="checkbox"> E5 semantik qidiruvini ham qo‘shish</label>
+<small><a id="rate" href="https://cbu.uz/uz/arkhiv-kursov-valyut/" target="_blank" rel="noopener"></a></small><br><small>Tezkor rejimda so‘z va harf mosligi hisoblanadi. E5 tanlansa birinchi safar taxminan 150 MB yuklanadi. Matn va rasm qurilmada qoladi.</small></form></section>
+<div id="status" role="status">Katalog tayyorlanmoqda…</div><button type="button" id="skip" hidden>Tezkor natijalarni ko‘rsatish</button><div id="out" class="grid"></div>
+<p style="margin-top:24px"><small id="dates"></small></p>
+<footer><span><a href="https://github.com/abbosov1/UzbekSearch">Python API va benchmark</a> · <a href="https://www.kaggle.com/datasets/kaggledotnet1/uzum-dataset">Kaggle / kaggledotnet1</a></span><a href="https://abbosovm.uz/" target="_blank" rel="noopener">abbosovm.uz ↗</a></footer></main>
+<script type="module">
+const $=id=>document.getElementById(id);
+const node=(tag,value,cls)=>{const el=document.createElement(tag);el.textContent=value;if(cls)el.className=cls;return el};
+const clean=t=>t.toLowerCase().replace(/['‘’ʻʼ\`]/g,'').replace(/[^\p{L}\d]+/gu,' ').trim();
+const money=n=>n.toLocaleString('ru-RU')+' so‘m';
+let data,vec;
+function terms(t){
+ const a=new Set();
+ for(const w of t.split(' ')){const s=' '+w+' ';for(let j=0;j<s.length-2;j++)a.add(s.slice(j,j+3));}
+ return a;
+}
+function norm(q){
+ let s=' '+clean(q)+' ';
+ for(const [a,b] of Object.entries(data.aliases))s=s.replaceAll(' '+a+' ',' '+b+' ');
+ return clean([...s].map(c=>data.alphabet[c]??c).join(''));
+}
+let rules;
+function parse(q){
+ let cap=Infinity,usd=false;
+ q=q.replace(new RegExp('(?<![\\p{L}\\p{N}])((?:iphone|айфон|ayfon|macbook|mackbook|макбук|pixel|redmi)\\s+\\d{2})\\s+(?=\\d{3}\\s*'+rules.usd+')','giu'),'$1 · ');
+ q=q.replace(rules.amount,(...args)=>{
+  const m=args.at(-1);
+  if(!m.prefix&&!m.end&&!m.before&&!m.currency)return args[0];
+  const raw=m.value.replace(/[\s.,](?=\d{3}(?:\D|$))/g,'').replace(',','.');
+  const unit=(m.scale||'').toLowerCase();
+  const mult=/^(mln|million|млн|миллион)/.test(unit)?1e6:unit?1e3:1;
+  const dollars=!!m.before||rules.currency.test(m.currency||'');
+  const price=Math.min(Number.MAX_SAFE_INTEGER,Math.floor(Number(raw)*mult*(dollars?data.snapshot.usd_uzs:1)+1e-6));
+  if(price<cap){cap=price;usd=dollars}
+  return ' ';
+ });
+ return [q.replaceAll('·',' ').trim(),cap,usd];
+}
+function eligible(keywords){
+ const brand=keywords.filter(k=>rules.focus.includes(k));
+ if(!brand.length)return ()=>true;
+ const strictNumbers=brand.some(b=>['macbook','iphone','ipad','galaxy','redmi','pixel','playstation'].includes(b));
+ const required=keywords.filter(k=>brand.includes(k)||rules.models.includes(k)||strictNumbers&&/^\d+$/.test(k));
+ const accessories=keywords.some(t=>rules.accessories.includes(t));
+ const lines=brand.includes('macbook')?keywords.filter(t=>['pro','air','neo'].includes(t)):[];
+ return p=>lines.every(t=>p.clean.includes('macbook '+t))&&required.every(t=>p.words.includes(t))&&(accessories||!p.words.some(t=>rules.accessories.includes(t)));
+}
+const dollars=uzs=>'$'+(uzs/data.snapshot.usd_uzs).toLocaleString('en-US',{maximumFractionDigits:2});
+const state=()=>{try{return JSON.parse(localStorage.getItem('watch.1')||'{}')}catch{return {}}}
+let saved=false
+function cardFor(p,usd){
+ const card=node('article','');
+ const store=p.source||'uzum';
+ const link=p.url&&/^https:\/\/(?:www\.)?(?:asaxiy|olcha|idea|mediapark|texnomart)\.uz\//i.test(p.url);
+ const source=node(link?'a':'small',link?store.toUpperCase()+' ↗':store.toUpperCase()+' / '+p.id);
+ if(link){source.href=p.url;source.target='_blank';source.rel='noopener noreferrer'}
+ card.append(source,node('h2',p.title),node('b',usd?dollars(p.price):money(p.price),'price'));
+ if(usd)card.append(node('small',money(p.price)));
+ card.append(node('small','Kuzatilgan sana · '+p.date))
+ if(p.history){
+  const hist=node('details','')
+  const a=p.history[0][1]
+  hist.append(node('summary','Narx tarixi · '+(a===p.price?'o‘zgarmagan':(p.price>a?'+':'')+money(p.price-a))))
+  p.history.forEach(([d,v])=>hist.append(node('small',d+' · '+money(v))))
+  card.append(hist)
+ }
+ if(p.group){
+  const group=node('details','');group.append(node('summary','Do‘konlarni solishtirish'))
+  for(const item of groups.get(p.group).slice().sort((a,b)=>a.price-b.price).slice(0,15)){
+   const b=node('a',item.source+' · '+money(item.price))
+   if(/^https:\/\/(?:www\.)?(?:asaxiy|olcha|idea|mediapark|texnomart)\.uz\//i.test(item.url||'')){b.href=item.url;b.target='_blank';b.rel='noopener noreferrer'}
+   b.style.display='block';b.title=item.title;group.append(b)
+  }
+  group.append(node('small','Rang, SIM va komplektni tekshiring.'));card.append(group)
+ }
+ const box=node('details',''),watch=state(),item=watch[p.id]
+ const cap=node('input','');cap.type='number';cap.min='1';cap.value=item||p.price;cap.setAttribute('aria-label','Maqsadli narx, so‘m')
+ const save=node('button','Narxni saqlash')
+ box.append(node('summary',item?(p.price<=item?'✓ Maqsad narxiga yetdi':'Kuzatilmoqda · '+money(item)):'Narxni kuzatish'),node('small','Shu brauzerda saqlanadi. Chegara keyingi katalogda ham tekshiriladi.'),cap,save)
+ function set(on){
+  if(on&&(!cap.checkValidity()||!Number.isSafeInteger(+cap.value)||+cap.value<1))return cap.reportValidity()
+  const w=state();if(on)w[p.id]=+cap.value;else delete w[p.id]
+  try{localStorage.setItem('watch.1',JSON.stringify(w));if(saved)search();else card.replaceWith(cardFor(p,usd))}catch{$('assist').textContent='Brauzer saqlashga ruxsat bermadi.'}
+ }
+ save.onclick=()=>set(true)
+ if(item){const remove=node('button','Olib tashlash');remove.onclick=()=>set(false);box.append(remove)}
+ card.append(box)
+ const similar=node('details','');similar.append(node('summary','O‘xshash takliflar'))
+ similar.ontoggle=()=>{if(!similar.open||similar.childElementCount>1)return;
+  const w=new Set(p.words.filter(s=>s.length>2))
+  const others=data.products.filter(x=>x.id!==p.id).map(x=>[x,x.words.filter(y=>w.has(y)).length/Math.sqrt(x.words.length||1)]).filter(a=>a[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,4)
+  for(const [x] of others)similar.append(node('p',x.title+' · '+money(x.price)))
+  if(!others.length)similar.append(node('small','Yaqin taklif yo‘q'))
+ }
+ card.append(similar)
+ return card;
+}
+async function search(){
+ if(!data)return;
+ const [q,cap,usd]=parse($('q').value);
+ let ram=+$('ram').value,disk=+$('disk').value
+ const stripped=q.replace(/(\d+)\s*(?:gb|гб)\s*(?:ram|operativ|озу)/gi,(_,v)=>{ram=Math.max(ram,+v);return ' '}).replace(/(\d+)\s*(gb|tb|гб|тб)\s*(?:ssd|hdd|xotira)?/gi,(_,v,u)=>{disk=Math.max(disk,+v*(/tb|тб/i.test(u)?1024:1));return ' '})
+ const query=norm(stripped.replace(/\b(programming|dasturlash|uchun|kamida|menga|kerak|topib|ber)\b/gi,' ')).replace(/\btelefon\b/g,'smartfon')
+ if(saved){$('out').replaceChildren();const watch=state(),items=data.products.filter(p=>watch[p.id]);$('status').textContent=items.length+' ta saqlangan taklif';for(const p of items)$('out').append(cardFor(p,false));return}
+
+ $('out').replaceChildren();
+ if(!query){$('status').textContent='Mahsulot nomini yozing.';return}
+ const keys=query.split(' ').filter(k=>k.length>1&&!rules.stop.includes(k));
+ const words=keys.filter(k=>!/^\d+$/.test(k));
+ const ok=eligible(keys);
+ const grams=terms(query);
+ let emb,mode='Tezkor';
+ for(const btn of document.querySelectorAll('form button,input'))btn.disabled=true;
+ try{
+  if($('semantic').checked){
+   $('status').textContent='E5 yuklanmoqda. Birinchi so‘rov biroz vaqt olishi mumkin…';
+   const skip=$('skip');
+   skip.hidden=false;
+   let stop,byUser=false;
+   const cancelled=new Promise((_,reject)=>{stop=()=>reject(Error('E5 timeout'))});
+   const timer=setTimeout(stop,90000);
+   skip.onclick=()=>{byUser=true;stop()};
+   try{
+    const e=await Promise.race([import('./e5.bundle.js'),cancelled]);
+    if(!vec){
+     const response=await Promise.race([fetch('./titles.i8.bin'),cancelled]);
+     if(!response.ok) throw Error('Index');
+     const buf=await Promise.race([response.arrayBuffer(),cancelled]);
+     const size=data.products.length;
+     if(buf.byteLength!==size*388)throw Error('Index');
+     vec={scale:new Float32Array(buf,0,size),values:new Int8Array(buf,size*4)};
+    }
+    emb=await Promise.race([e.encode(query,true),cancelled]);
+    mode='E5 + leksik';
+   }catch(err){
+    if(!byUser)console.warn(err);
+    mode=byUser?'Tezkor':'E5 yuklanmadi, tezkor rejim';
+    $('semantic').checked=false;
+   }finally{clearTimeout(timer);skip.hidden=true;skip.onclick=null}
+  }
+  let minimum=Infinity;
+  const items=[];
+  for(const [i,p] of data.products.entries()){
+   if(!ok(p)||($('store').value&&p.source!==$('store').value)||(p.ram||0)<ram||(p.disk||0)<disk)continue;
+   if(keys.some(k=>['noutbuk','smartfon','televizor','dazmol'].includes(k)&&!p.words.some(w=>w.startsWith(k))))continue;
+   if(p.price>cap){
+    if(keys.includes('macbook')&&keys.every(t=>p.words.includes(t)))minimum=Math.min(minimum,p.price);
+    continue;
+   }
+   let overlap=0;
+   for(const g of grams)if(p.grams.has(g))overlap++;
+   const coverage=keys.filter(k=>p.words.some(w=>w.startsWith(k))).length/Math.max(1,keys.length);
+   const char=overlap/Math.sqrt(grams.size*p.grams.size||1);
+   let cosine=0;
+   if(emb){
+    for(let j=0;j<384;j++)cosine+=emb[j]*vec.values[i*384+j];
+    cosine*=vec.scale[i];
+   }
+   const dense=emb?Math.max(0,Math.min(1,(cosine-.68)/.3)):0;
+   if(words.length&&!words.some(t=>p.words.some(w=>w.startsWith(t)))&&char<.23&&cosine<.865)continue;
+   if(!coverage&&char<.24&&cosine<.865)continue;
+   items.push({p,score:.55*dense+.45*char+.46*coverage+.11*Number(p.clean.includes(query))});
+  }
+  const byPrice=cap<Infinity&&keys.includes('macbook')&&keys.every(k=>['macbook','air','neo','pro'].includes(k));
+  items.sort((a,b)=>byPrice?a.p.price-b.p.price:b.score-a.score||a.p.price-b.p.price);
+  if($('sort').value)items.sort((a,b)=>($('sort').value==='low'?1:-1)*(a.p.price-b.p.price))
+  const limit=cap===Infinity?'':' · ≤ '+(usd?dollars(cap)+' ('+money(cap)+')':money(cap));
+  $('status').textContent=mode+' · '+query+limit+' · '+(items.length?items.length+' ta natija':'Mos mahsulot topilmadi')+(byPrice&&items.length?' · arzonidan boshlab':'');
+  let offset=0;
+  function showMore(){
+   for(const {p} of items.slice(offset,offset+15))$('out').append(cardFor(p,usd));
+   offset+=15;
+   if(offset<items.length){
+    const more=node('button','Yana '+Math.min(15,items.length-offset)+' ta natija');
+    more.style.gridColumn='1 / -1';
+    more.onclick=()=>{more.remove();showMore()};
+    $('out').append(more);
+   }
+  }
+  showMore();
+  if(!items.length){
+   const reason=minimum<Infinity?'Budjetga mos variant topilmadi. Katalogdagi eng arzon mos taklif '+money(minimum)+' ('+dollars(minimum)+').':cap===Infinity?'Boshqa mahsulot nomini sinab ko‘ring.':'Katalogda shu narxgacha mos mahsulot yo‘q. Narx chegarasini oshirib ko‘ring.';
+   $('out').append(node('p',reason));
+  }
+ }finally{for(const btn of document.querySelectorAll('form button,input'))btn.disabled=false}
+}
+const groups=new Map()
+const find=()=>{saved=false;$('saved').textContent='Saqlanganlar';return search()}
+$('form').onsubmit=e=>{e.preventDefault();find()}
+for(const k of ['sort','store','ram','disk'])$(k).onchange=find
+$('saved').onclick=()=>{if(saved)return find();saved=true;$('saved').textContent='Qidiruvga qaytish';search()}
+$('photo').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('assist').textContent='CLIP rasmni tahlil qilmoqda…'
+ try{const m=await import('./vision.js'),items=await m.classify(f),v=items[0];if(v.label==='boshqa'||v.score<.22)throw Error('Mahsulotni aniqlab bo‘lmadi. Boshqa rasm tanlang.')
+ $('q').value=v.label;$('assist').textContent='CLIP taxmini · '+v.label;await find()
+ }catch(x){$('assist').textContent='Rasm tahlili · '+x.message}e.target.value=''}
+$('speak').onclick=()=>{
+ const Voice=window.SpeechRecognition||window.webkitSpeechRecognition
+ if(!Voice){$('assist').textContent='Bu brauzer nutqni tanimaydi. Lokal Studio mikrofonini ishlating.';return}
+ const mic=new Voice();mic.lang='uz-UZ';mic.onresult=e=>{$('q').value=e.results[0][0].transcript;find()}
+ mic.onstart=()=>{$('assist').textContent='Gapiring…'};mic.onerror=()=>{$('assist').textContent='Mikrofon yoki nutq xizmati ishlamadi.'}
+ mic.onend=()=>{if($('assist').textContent==='Gapiring…')$('assist').textContent='Nutq tugadi.'};mic.start()
+}
+for(const b of document.querySelectorAll('.chips button'))b.onclick=()=>{$('q').value=b.textContent;find()};
+try{
+ data=await (await fetch('./catalog.json?v=20261222-6')).json();
+ rules=data.price_filter;
+ rules.amount=new RegExp(rules.pattern,'giu');
+ rules.currency=new RegExp('^'+rules.usd+'$','iu');
+ $('count').textContent=data.products.length.toLocaleString('ru-RU');
+ $('dates').textContent='Do‘konlar · oxirgi tekshiruv '+data.snapshot.date+'. Uzum · 2026-yil oktabr. Narxlar va mahsulot mavjudligi o‘zgarishi mumkin.';
+ $('rate').textContent='1 USD = '+data.snapshot.usd_uzs.toLocaleString('ru-RU')+' so‘m · Markaziy bank, '+data.snapshot.rate_date;
+ for(const p of data.products){p.clean=clean(p.title).replace(/\bmac book\b/g,'macbook').replace(/ narxi uchun top$/,'');p.grams=terms(p.clean);p.words=p.clean.split(' ')}
+ for(const store of new Set(data.products.map(p=>p.source)))$('store').add(new Option(store,store))
+ for(const p of data.products){
+ if(p.group){if(!groups.has(p.group))groups.set(p.group,[]);groups.get(p.group).push(p)}
+ if(p.words.includes('macbook'))p.words.push('noutbuk')
+ if(p.words.includes('iphone')||p.words.includes('galaxy')&&!p.words.includes('tab'))p.words.push('smartfon')
+ }
+ const initial=new URLSearchParams(location.search).get('q')?.trim();
+ if(initial)$('q').value=initial.slice(0,200);
+ await search();
+}catch(err){$('status').textContent='Katalog ochilmadi. Sahifani yangilang.';console.error(err)}
+</script></body></html>

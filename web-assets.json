@@ -1,0 +1,58 @@
+{
+  "name": "UzbekSearch",
+  "port": 8911,
+  "page": "",
+  "files": [
+    "README.md",
+    "catalog-license.txt",
+    "catalog.json",
+    "clip.json",
+    "design.css",
+    "e5.bundle.js",
+    "e5.onnx",
+    "index.html",
+    "ort-license.txt",
+    "ort-wasm-simd-threaded.mjs",
+    "ort-wasm-simd-threaded.wasm",
+    "ort.wasm.min.mjs",
+    "titles.i8.bin",
+    "tokenizer.json",
+    "tokenizers-license.txt",
+    "vision.js",
+    "vision.onnx"
+  ],
+  "assets": {
+    "catalog.json": {
+      "url": "https://huggingface.co/spaces/abbosov/uzbeksearch/resolve/main/catalog.json",
+      "sha256": "37ef15e34101dd68a291697fa770895d230b5b44babaa56e3f6f839d779235ba"
+    },
+    "clip.json": {
+      "url": "https://huggingface.co/spaces/abbosov/uzbeksearch/resolve/main/clip.json",
+      "sha256": "58ef36f6a1f65744fd2d91c5b200635955759528da355c06efa169106b1b6482"
+    },
+    "e5.bundle.js": {
+      "url": "https://huggingface.co/spaces/abbosov/uzbeksearch/resolve/main/e5.bundle.js",
+      "sha256": "9e1f4b23d7535c740bef9dd4473796daedbcc256f66a2e60b8d9a54ab0e84712"
+    },
+    "e5.onnx": {
+      "url": "https://huggingface.co/Xenova/multilingual-e5-small/resolve/761b726dd34fb83930e26aab4e9ac3899aa1fa78/onnx/model_quantized.onnx",
+      "sha256": "f80102d3f2a1229f387d3c81909990d8945513e347b0eab049f7de3c6f98c193"
+    },
+    "ort-wasm-simd-threaded.wasm": {
+      "url": "https://huggingface.co/spaces/abbosov/uzbeksearch/resolve/main/ort-wasm-simd-threaded.wasm",
+      "sha256": "45eaee27761ad883742a8d4b8fce1538d60ce43b51adf1726fafccc59b8c1a15"
+    },
+    "titles.i8.bin": {
+      "url": "https://huggingface.co/spaces/abbosov/uzbeksearch/resolve/main/titles.i8.bin",
+      "sha256": "65c3bd05c3fcff21f9501c5868703bf79e4827c8235cd1fb2415f1946977bf63"
+    },
+    "tokenizer.json": {
+      "url": "https://huggingface.co/Xenova/multilingual-e5-small/resolve/761b726dd34fb83930e26aab4e9ac3899aa1fa78/tokenizer.json",
+      "sha256": "0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39"
+    },
+    "vision.onnx": {
+      "url": "https://huggingface.co/Xenova/clip-vit-base-patch32/resolve/6b7c523703ae26e39be4b03774966f8571c7f523/onnx/vision_model_quantized.onnx",
+      "sha256": "583fd1110a514667812fee7d684952aaf82a99b959760c8d7dca7e0ab9839299"
+    }
+  }
+}

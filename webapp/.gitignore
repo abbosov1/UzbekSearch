@@ -1,0 +1,9 @@
+/vectors.bin
+/catalog.json
+/clip.json
+/e5.bundle.js
+/e5.onnx
+/ort-wasm-simd-threaded.wasm
+/titles.i8.bin
+/tokenizer.json
+/vision.onnx
