@@ -1,0 +1,40 @@
+name: Search regression and browser build
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      TOKENIZERS_PARALLELISM: 'false'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - run: python -m pip install -r requirements.lock
+      - run: python fetch.py
+      - run: python -m pytest -q
+      - run: npm ci --prefix browser --no-audit
+      - run: python browser/build.py
+      - run: python -c "import json,pathlib; assert len(json.loads(pathlib.Path('data/site/catalog.json').read_text())['products']) == 6061"
+      - name: Package source only after tests
+        if: github.event_name == 'push'
+        run: git archive -o UzbekSearch.zip HEAD
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push'
+        with:
+          name: UzbekSearch-source
+          path: UzbekSearch.zip
+          retention-days: 7

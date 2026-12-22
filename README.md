@@ -78,3 +78,19 @@ python -m http.server 8793 --bind 127.0.0.1 --directory data/site
 The local build includes the model and tokenizer. Remote pages fetch those two files from the pinned Hugging Face revision and check their hashes. The browser stores one signed byte per embedding component and a separate scale per product. The 6,061 title vectors take about 2.35 MB. Kaggle's API labels the archive Apache 2.0, while the template packaged inside reports CC0. Review the dataset terms before redistributing data.
 
 The Dockerfile builds the FastAPI service on port 7860. Building requires outbound access to PyPI, Kaggle and Hugging Face. Do not include private datasets or credentials in the build context.
+
+## Local shopping assistant
+
+The reproducible browser benchmark remains pinned. The local assistant merges observations by shop and product URL, keeping the latest known price and the prior dates. Old offers can still appear. Check each store for availability.
+
+```bash
+.venv/bin/python shopping.py "mackbook 1000 dollargacha"
+.venv/bin/python shopping.py "800 dollargacha 16 GB RAM noutbuk"
+.venv/bin/python shopping.py
+```
+
+Run both collectors after installing `requirements-collect.txt` to add local observations. `collect_catalog.py` records the official exchange rate and reads Asaxiy and Olcha. `storefronts.py` reads public category pages at Idea, MediaPark and Texnomart. The snapshot loader rejects mismatched dates and does not mix rate dates. Color, SIM type, chip variations and seller terms can differ in suggested comparisons. RAM limits are based on explicit title specifications. Battery runtime is unverified.
+
+The December 22 local run produced 8,671 offers across six sources and 41 comparison groups. The additional observations are local. Results from a fresh checkout depend on the collection dates. `shopping.py --watch ID UZS` adds a local price watch, with zero to remove it. No Telegram message is sent unless you explicitly configure SHOP_TELEGRAM_TOKEN and SHOP_CHAT_ID and run `shopping.py --notify`. Never commit credentials or raw data.
+
+The optional `vision_lab.py` module accepts an already decoded image. It uses the quantized Xenova CLIP ViT-B/32 text and vision ONNX encoders and tokenizer under `data/clip`. Its category scores are similarities. They are unsuitable for identifying an exact model from a photo.

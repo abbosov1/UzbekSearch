@@ -275,7 +275,7 @@ RETAIL = retail()
 RATE = Decimal(str(RETAIL["usd_uzs"]))
 
 
-def budget(text):
+def budget(text, exchange_rate=RATE):
     # In "iPhone 15 500 USD", 15 is the model. Separate it before parsing grouped amounts.
     text = re.sub(
         rf"\b((?:iphone|айфон|ayfon|macbook|mackbook|макбук|pixel|redmi)\s+\d{{2}})\s+(?=\d{{3}}\s*{USD})",
@@ -300,7 +300,7 @@ def budget(text):
         number = Decimal(raw.replace(",", "."))
         usd = bool(m["before"] or DOLLAR.fullmatch(m["currency"] or ""))
         limits.append(
-            (min(2**53 - 1, int(number * multiplier * (RATE if usd else 1))), usd)
+            (min(2**53 - 1, int(number * multiplier * (exchange_rate if usd else 1))), usd)
         )
         return " "
 
