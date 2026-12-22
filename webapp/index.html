@@ -1,8 +1,15 @@
 <!doctype html>
-<html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>UzbekSearch · Abbosov</title><link rel="stylesheet" href="design.css?v=2"></head>
-<body><main><header><a href="https://abbosov-ml-portfolio.static.hf.space/lab.html#shopping" target="_blank" rel="noopener">← ML Studio</a><span>LOCAL INFERENCE &nbsp; • &nbsp; UZ</span></header>
-<h1>UzbekSearch</h1><p>O‘zbekcha yoki ruscha yozing. <b id="count">…</b> ta mahsulotni so‘m yoki dollardagi budjet bilan qidiring.</p>
-<section><form id="form"><label for="q">Mahsulot yoki tavsif</label><div class="line"><input id="q" style="flex:1 1 260px" value="300 minggacha simsiz quloqchin" maxlength="200" required><button id="go">Qidirish →</button></div>
+<html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>UzbekSearch · Abbosov</title><link rel="stylesheet" href="design.css?v=2"><link rel="stylesheet" href="finish.css"><script defer src="assist.js"></script></head>
+<body class="lab " data-app="shopping" style="--accent:#02675a;--beam:#67efd1"><main><a class="skipLab" href="#workspace">Ish maydoniga o‘tish</a>
+<nav class="topline" aria-label="Asosiy menyu"><a class="identity" href="https://abbosovm.uz/#projects"><svg viewBox="0 0 36 36" aria-hidden="true"><rect x="0" y="0" width="36" height="36" rx="11" fill="#132940"/><path d="M6 25 16 8l4 7M15 25l8-12 7 12" fill="none" stroke="#67efd1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Abbosov</a>
+<div class="jump"><a href="https://abbosov-ml-portfolio.static.hf.space/lab.html#shopping" target="_blank" rel="noopener">ML Studio</a>
+<a class="gh" href="https://github.com/abbosov1/UzbekSearch" target="_blank" rel="noopener" aria-label="GitHub"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 22v-3a4 4 0 0 0-1-3c4-.5 7-2 7-7a5 5 0 0 0-1.5-3.5C20 4 20 3 19.5 2c-2 0-3 1-4 1.5a15 15 0 0 0-7 0C7.5 3 6.5 2 4.5 2 4 3 4 4 4.5 5.5A5 5 0 0 0 3 9c0 5 3 6.5 7 7a4 4 0 0 0-1 3v3M9 20c-5 2-4-3-7-3"/></svg><span>GitHub</span></a>
+<button class="how" id="showGuide" aria-haspopup="dialog" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.6"/><path d="M9.5 9a2.6 2.6 0 1 1 4.1 2.2c-1.4 1-1.6 1.2-1.6 2.3M12 17h.01"/></svg>Yordam</button></div></nav>
+<div class="cover"><div><div class="kicker">Mahsulot qidiruvi<i></i>6 ta do‘kon</div><h1>UzbekSearch</h1><p>O‘zbekcha yoki ruscha yozing. <b id="count">…</b> ta mahsulotni so‘m yoki dollardagi budjet bilan qidiring.</p></div><svg aria-hidden="true" class="art" viewBox="0 0 320 180" fill="none" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(-8 130 95)"><path d="M61 63H194L204 152H51Z" fill="var(--beam)" stroke="var(--beam)" stroke-width="2"/><path d="M94 70V45a33 33 0 0 1 66 0V70" fill="none" stroke="#f9fdff" stroke-width="6"/><circle cx="94" cy="70" r="5" fill="#0f2031"/><circle cx="160" cy="70" r="5" fill="#0f2031"/><path d="M55 145 71 134 67 79M196 145 185 133 189 90" fill="none" stroke="#0f2031" stroke-width="1.8"/></g><path d="M224 110L266 148" fill="none" stroke="#f9fdff" stroke-width="14"/><circle cx="201" cy="85" r="46" fill="#f9fdff"/><circle cx="201" cy="85" r="39" fill="#0f2031"/><circle cx="201" cy="85" r="34" fill="#24435b"/><path d="M179 80Q185 63 202 63" fill="none" stroke="var(--beam)" stroke-width="5"/></svg></div>
+<dialog id="quickGuide" aria-labelledby="guideTitle"><form method="dialog"><button class="closer" aria-label="Yopish">×</button></form><h2 id="guideTitle">Qanday ishlatiladi?</h2><ol><li>Masalan, “mackbook 1000 dollargacha” deb yozing.</li><li>Do‘kon, xotira yoki narx bo‘yicha filtrni sozlang.</li><li>Mahsulot kartasidan narx tarixini oching yoki maqsadli narxni saqlang.</li></ol>
+<p class="helpnote">Katalogdagi narxlar kuzatuv sanasiga tegishli. 41 guruhda bir nechta do‘kon bor. Rang va SIM turi farq qilishi mumkin.</p><small>Yordam uchun <kbd>?</kbd>, yopish uchun <kbd>Esc</kbd>.</small></dialog>
+<div class="toast" role="status"></div><div id="workspace" tabindex="-1"></div>
+<section class="searchWrap"><form id="form"><label for="q">Mahsulot yoki tavsif</label><div class="line"><input id="q" style="flex:1 1 260px" value="300 minggacha simsiz quloqchin" maxlength="200" required><button id="go">Qidirish →</button></div>
 <div class="chips"><button type="button">mackbook 1000 dollargacha</button><button type="button">до 300000 беспроводные наушники</button><button type="button">болалар кроссовки</button><button type="button">dazmol 500 minggacha</button></div>
 <details id="filters"><summary>Do‘kon, xotira va saralash</summary>
 <div class="grid"><label>Do‘kon<select id="store"><option value="">Barchasi</option></select></label>
@@ -13,10 +20,10 @@
 <div class="line"><button type="button" id="speak">Ovoz bilan qidirish</button><label style="cursor:pointer;text-decoration:underline">Rasm orqali izlash<input hidden id="photo" type="file" accept="image/*"></label><button type="button" id="saved">Saqlanganlar</button></div>
 <small id="assist">Rasm uchun CLIP · 101 MB. Ovozli qidiruv brauzer nutq xizmatiga murojaat qilishi mumkin.</small>
 <label><input id="semantic" type="checkbox"> E5 semantik qidiruvini ham qo‘shish</label>
-<small><a id="rate" href="https://cbu.uz/uz/arkhiv-kursov-valyut/" target="_blank" rel="noopener"></a></small><br><small>Tezkor rejimda so‘z va harf mosligi hisoblanadi. E5 tanlansa birinchi safar taxminan 150 MB yuklanadi. Matn va rasm qurilmada qoladi.</small></form></section>
+<small><span id="rate"></span></small><br><small>Tezkor rejimda so‘z va harf mosligi hisoblanadi. E5 tanlansa birinchi safar taxminan 150 MB yuklanadi. Matn va rasm qurilmada qoladi.</small></form></section>
 <div id="status" role="status">Katalog tayyorlanmoqda…</div><button type="button" id="skip" hidden>Tezkor natijalarni ko‘rsatish</button><div id="out" class="grid"></div>
 <p style="margin-top:24px"><small id="dates"></small></p>
-<footer><span><a href="https://github.com/abbosov1/UzbekSearch">Python API va benchmark</a> · <a href="https://www.kaggle.com/datasets/kaggledotnet1/uzum-dataset">Kaggle / kaggledotnet1</a></span><a href="https://abbosovm.uz/" target="_blank" rel="noopener">abbosovm.uz ↗</a></footer></main>
+<footer><span>Narxlar kuzatuv sanasiga tegishli.</span><a href="https://abbosovm.uz/#projects">Barcha loyihalar ↗</a></footer></main>
 <script type="module">
 const $=id=>document.getElementById(id);
 const node=(tag,value,cls)=>{const el=document.createElement(tag);el.textContent=value;if(cls)el.className=cls;return el};
@@ -65,9 +72,7 @@ let saved=false
 function cardFor(p,usd){
  const card=node('article','');
  const store=p.source||'uzum';
- const link=p.url&&/^https:\/\/(?:www\.)?(?:asaxiy|olcha|idea|mediapark|texnomart)\.uz\//i.test(p.url);
- const source=node(link?'a':'small',link?store.toUpperCase()+' ↗':store.toUpperCase()+' / '+p.id);
- if(link){source.href=p.url;source.target='_blank';source.rel='noopener noreferrer'}
+ const source=node('small',store.toUpperCase()+' / '+p.id);
  card.append(source,node('h2',p.title),node('b',usd?dollars(p.price):money(p.price),'price'));
  if(usd)card.append(node('small',money(p.price)));
  card.append(node('small','Kuzatilgan sana · '+p.date))
@@ -81,8 +86,7 @@ function cardFor(p,usd){
  if(p.group){
   const group=node('details','');group.append(node('summary','Do‘konlarni solishtirish'))
   for(const item of groups.get(p.group).slice().sort((a,b)=>a.price-b.price).slice(0,15)){
-   const b=node('a',item.source+' · '+money(item.price))
-   if(/^https:\/\/(?:www\.)?(?:asaxiy|olcha|idea|mediapark|texnomart)\.uz\//i.test(item.url||'')){b.href=item.url;b.target='_blank';b.rel='noopener noreferrer'}
+   const b=node('span',item.source+' · '+money(item.price))
    b.style.display='block';b.title=item.title;group.append(b)
   }
   group.append(node('small','Rang, SIM va komplektni tekshiring.'));card.append(group)
