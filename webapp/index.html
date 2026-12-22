@@ -69,6 +69,42 @@ function eligible(keywords){
 const dollars=uzs=>'$'+(uzs/data.snapshot.usd_uzs).toLocaleString('en-US',{maximumFractionDigits:2});
 const state=()=>{try{return JSON.parse(localStorage.getItem('watch.1')||'{}')}catch{return {}}}
 let saved=false
+
+const basket=new Map(),tray=node('section','')
+tray.id='compareOffers';tray.hidden=true;tray.setAttribute('aria-live','polite')
+$('out').before(tray)
+function pick(p){
+ const id=JSON.stringify([p.source,p.id])
+ if(basket.has(id))basket.delete(id)
+ else if(basket.size<3)basket.set(id,p)
+ drawSelection()
+}
+function drawSelection(){
+ const sorted=[...basket.values()].sort((a,b)=>a.price-b.price)
+ tray.hidden=!sorted.length;tray.replaceChildren()
+ if(sorted.length){
+  const box=node('article','')
+  const clear=node('button','Tanlovni tozalash','compact')
+  clear.type='button';clear.onclick=()=>{basket.clear();drawSelection()}
+  box.append(node('h2','Narxlarni solishtirish · '+sorted.length+' / 3'))
+  for(const p of sorted){
+   const line=node('p',''),remove=node('button','Olib tashlash','compact')
+   remove.type='button';remove.onclick=()=>pick(p)
+   line.append(node('b',p.source+' · '+p.title),node('small',money(p.price)+' · '+dollars(p.price)+' · '+p.date),node('small',p.price===sorted[0].price?'Eng arzon tanlov':'Farqi +'+money(p.price-sorted[0].price)),remove)
+   box.append(line)
+  }
+  box.append(node('small','Narxlar kuzatuv kuniga tegishli. Model, xotira va komplektni tekshiring.'),clear)
+  tray.append(box)
+ }
+ document.querySelectorAll('[data-offer]').forEach(refreshChoice)
+}
+function refreshChoice(btn){
+ const active=basket.has(btn.dataset.offer)
+ btn.textContent=active?'Tanlovdan olish':'Solishtirish'
+ btn.setAttribute('aria-pressed',String(active))
+ btn.disabled=!active&&basket.size===3
+}
+
 function cardFor(p,usd){
  const card=node('article','');
  const store=p.source||'uzum';
@@ -76,6 +112,9 @@ function cardFor(p,usd){
  card.append(source,node('h2',p.title),node('b',usd?dollars(p.price):money(p.price),'price'));
  if(usd)card.append(node('small',money(p.price)));
  card.append(node('small','Kuzatilgan sana · '+p.date))
+ const choose=node('button','','compact')
+ choose.type='button';choose.dataset.offer=JSON.stringify([p.source,p.id])
+ choose.onclick=()=>pick(p);refreshChoice(choose);card.append(choose)
  if(p.history){
   const hist=node('details','')
   const a=p.history[0][1]
