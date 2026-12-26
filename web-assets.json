@@ -13,6 +13,7 @@
     "e5.onnx",
     "finish.css",
     "index.html",
+    "memory.mjs",
     "ort-license.txt",
     "ort-wasm-simd-threaded.mjs",
     "ort-wasm-simd-threaded.wasm",

@@ -16,7 +16,7 @@
 <label>Operativ xotira<select id="ram"><option value="0">Har qanday</option><option value="8">8 GB+</option><option value="16">16 GB+</option><option value="32">32 GB+</option></select></label>
 <label>Xotira<select id="disk"><option value="0">Har qanday</option><option value="128">128 GB+</option><option value="256">256 GB+</option><option value="512">512 GB+</option><option value="1024">1 TB+</option></select></label>
 <label>Saralash<select id="sort"><option value="">Moslik</option><option value="low">Eng arzon</option><option value="high">Eng qimmat</option></select></label>
-</div><small>Xotira sarlavhadan ajratiladi, aniqlanmagan variantlar filtrga tushmaydi.</small></details>
+</div><small>Masalan, “noutbuk 16/512” kamida 16 GB RAM va 512 GB diskni bildiradi. Xotira sarlavhadan ajratiladi, aniqlanmagan variantlar filtrga tushmaydi.</small></details>
 <div class="line"><button type="button" id="speak">Ovoz bilan qidirish</button><label style="cursor:pointer;text-decoration:underline">Rasm orqali izlash<input hidden id="photo" type="file" accept="image/*"></label><button type="button" id="saved">Saqlanganlar</button></div>
 <small id="assist">Rasm uchun CLIP · 101 MB. Ovozli qidiruv brauzer nutq xizmatiga murojaat qilishi mumkin.</small>
 <label><input id="semantic" type="checkbox"> E5 semantik qidiruvini ham qo‘shish</label>
@@ -25,6 +25,7 @@
 <p style="margin-top:24px"><small id="dates"></small></p>
 <footer><span>Narxlar kuzatuv sanasiga tegishli.</span><a href="https://abbosovm.uz/#projects">Barcha loyihalar ↗</a></footer></main>
 <script type="module">
+import {memoryLimits} from './memory.mjs'
 const $=id=>document.getElementById(id);
 const node=(tag,value,cls)=>{const el=document.createElement(tag);el.textContent=value;if(cls)el.className=cls;return el};
 const clean=t=>t.toLowerCase().replace(/['‘’ʻʼ\`]/g,'').replace(/[^\p{L}\d]+/gu,' ').trim();
@@ -154,9 +155,8 @@ function cardFor(p,usd){
 }
 async function search(){
  if(!data)return;
- const [q,cap,usd]=parse($('q').value);
- let ram=+$('ram').value,disk=+$('disk').value
- const stripped=q.replace(/(\d+)\s*(?:gb|гб)\s*(?:ram|operativ|озу)/gi,(_,v)=>{ram=Math.max(ram,+v);return ' '}).replace(/(\d+)\s*(gb|tb|гб|тб)\s*(?:ssd|hdd|xotira)?/gi,(_,v,u)=>{disk=Math.max(disk,+v*(/tb|тб/i.test(u)?1024:1));return ' '})
+ const {stripped:termsOnly,ram,disk}=memoryLimits($('q').value,+$('ram').value,+$('disk').value)
+ const [stripped,cap,usd]=parse(termsOnly);
  const query=norm(stripped.replace(/\b(programming|dasturlash|uchun|kamida|menga|kerak|topib|ber)\b/gi,' ')).replace(/\btelefon\b/g,'smartfon')
  if(saved){$('out').replaceChildren();const watch=state(),items=data.products.filter(p=>watch[p.id]);$('status').textContent=items.length+' ta saqlangan taklif';for(const p of items)$('out').append(cardFor(p,false));return}
 
@@ -222,7 +222,7 @@ async function search(){
   items.sort((a,b)=>byPrice?a.p.price-b.p.price:b.score-a.score||a.p.price-b.p.price);
   if($('sort').value)items.sort((a,b)=>($('sort').value==='low'?1:-1)*(a.p.price-b.p.price))
   const limit=cap===Infinity?'':' · ≤ '+(usd?dollars(cap)+' ('+money(cap)+')':money(cap));
-  $('status').textContent=mode+' · '+query+limit+' · '+(items.length?items.length+' ta natija':'Mos mahsulot topilmadi')+(byPrice&&items.length?' · arzonidan boshlab':'');
+  $('status').textContent=mode+' · '+query+limit+(ram?' · RAM ≥ '+ram+' GB':'')+(disk?' · Disk ≥ '+disk+' GB':'')+' · '+(items.length?items.length+' ta natija':'Mos mahsulot topilmadi')+(byPrice&&items.length?' · arzonidan boshlab':'');
   let offset=0;
   function showMore(){
    for(const {p} of items.slice(offset,offset+15))$('out').append(cardFor(p,usd));

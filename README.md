@@ -94,3 +94,13 @@ Run both collectors after installing `requirements-collect.txt` to add local obs
 The December 22 local run produced 8,671 offers across six sources and 41 comparison groups. The additional observations are local. Results from a fresh checkout depend on the collection dates. `shopping.py --watch ID UZS` adds a local price watch, with zero to remove it. No Telegram message is sent unless you explicitly configure SHOP_TELEGRAM_TOKEN and SHOP_CHAT_ID and run `shopping.py --notify`. Never commit credentials or raw data.
 
 The optional `vision_lab.py` module accepts an already decoded image. It uses the quantized Xenova CLIP ViT-B/32 text and vision ONNX encoders and tokenizer under `data/clip`. Its category scores are similarities. They are unsuitable for identifying an exact model from a photo.
+
+## Qidiruvda RAM va disk talablari
+
+`MacBook Air 16GB/1TB` yoki `noutbuk 16/512` deb yozing. RAM va disk alohida filtrlanadi. Qo‘lda tanlangan talab kattaroq bo‘lsa, o‘sha chegara saqlanadi. Python va brauzer kodlari bir xil 10 ta misol bilan tekshiriladi.
+
+Bu sinovlar talablarni matndan ajratishga tegishli. Katalogdagi qurilma xususiyatlari va narxlar yangilanmagan. Ma’lumoti yetishmagan taklif filtrdan o‘tmaydi.
+
+```bash
+python -m unittest test_memory && node --test test_memory.mjs
+```

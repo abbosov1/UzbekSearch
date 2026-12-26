@@ -9,6 +9,7 @@ from decimal import Decimal
 from functools import lru_cache
 
 import search
+from memory_limits import memory_limits
 from merge_catalog import merge
 from search import DATA, RETAIL, budget, clean, expand, matches, products
 
@@ -153,21 +154,8 @@ def catalog():
 
 def product_search(q, limit=24, offset=0):
     idx, prepared, hist, comparisons, meta = catalog()
-    query, cap, usd = budget(q, Decimal(str(meta["usd_uzs"])))
-    ram_match = re.search(
-        r"(?i)\b(\d{1,3})\s*(?:gb|гб)\s*(?:ram|operativ|озу)\b", query
-    )
-    minram = int(ram_match[1]) if ram_match else None
-    if ram_match:
-        query = query.replace(ram_match[0], " ")
-    disk = re.search(r"(?i)\b(\d{1,4})\s*(gb|tb|гб|тб)\s*(ssd|hdd|xotira)?\b", query)
-    mindisk = (
-        int(disk[1]) * (1024 if disk[2].lower() in ["tb", "тб"] else 1)
-        if disk
-        else None
-    )
-    if disk:
-        query = query.replace(disk[0], " ")
+    stripped, minram, mindisk = memory_limits(q)
+    query, cap, usd = budget(stripped, Decimal(str(meta["usd_uzs"])))
     keys = set(expand(query).split()) - set(
         "uchun man manga menga kamida yaxshi eng arzon yangi programming dasturlash batareyasi batareya kuchli top topib ber va kerak yaxshi kerakli olmoqchiman gacha kerak подбери yaxshi qoyil narxi".split()
     )

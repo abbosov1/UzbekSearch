@@ -1,0 +1,62 @@
+[
+  [
+    "noutbuk 16/512",
+    "noutbuk",
+    16,
+    512
+  ],
+  [
+    "MacBook Air 16GB/1TB",
+    "MacBook Air",
+    16,
+    1024
+  ],
+  [
+    "Samsung Galaxy S24 8+256 ГБ",
+    "Samsung Galaxy S24",
+    8,
+    256
+  ],
+  [
+    "Ноутбук ОЗУ 16 ГБ SSD 2 ТБ",
+    "Ноутбук",
+    16,
+    2048
+  ],
+  [
+    "noutbuk 8 GB RAM 16 GB RAM 512GB 1 TB",
+    "noutbuk",
+    16,
+    1024
+  ],
+  [
+    "iPhone 15 256 GB",
+    "iPhone 15",
+    null,
+    256
+  ],
+  [
+    "Pixel 8 Pro",
+    "Pixel 8 Pro",
+    null,
+    null
+  ],
+  [
+    "MacBook M4 16/512 800 USD",
+    "MacBook M4 800 USD",
+    16,
+    512
+  ],
+  [
+    "model A16/512",
+    "model A16/512",
+    null,
+    null
+  ],
+  [
+    "iPhone 15 500 USD",
+    "iPhone 15 500 USD",
+    null,
+    null
+  ]
+]
