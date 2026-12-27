@@ -18,6 +18,7 @@ from rapidfuzz import fuzz, process
 from sklearn.feature_extraction.text import TfidfVectorizer
 
 from e5 import E5
+from memory_limits import memory_limits, title_memory
 
 ROOT = Path(__file__).resolve().parent
 SHARED = ROOT.parent / "PortfolioLab/assets"
@@ -393,9 +394,16 @@ class Search:
             tmp.replace(cache)
         self.vectors = np.load(cache, allow_pickle=False)
 
+    def _memory_ok(self, i, ram, disk):
+        if not (ram or disk):
+            return True
+        known_ram, known_disk = title_memory(self.items[i]["title"])
+        return (not ram or (known_ram or 0) >= ram) and (not disk or (known_disk or 0) >= disk)
+
     def rank(self, text, mode="rerank", limit=10):
         start = time.perf_counter()
-        q, cap, dollars = budget(text)
+        stripped, min_ram, min_disk = memory_limits(text)
+        q, cap, dollars = budget(stripped)
         if not clean(q):
             raise ValueError("Mahsulot nomini yozing")
         mask = (
@@ -403,6 +411,8 @@ class Search:
             if cap is not None
             else np.arange(len(self.items))
         )
+        if min_ram or min_disk:
+            mask = np.asarray([i for i in mask if self._memory_ok(i, min_ram, min_disk)], dtype=int)
         query = clean(q)
         if mode not in ("keyword", "semantic"):
             query = expand(q)
@@ -425,6 +435,7 @@ class Search:
                     for i, item in enumerate(self.items)
                     if matches(terms, self.tokens[i], self.titles[i])
                     and terms.issubset(self.tokens[i])
+                    and self._memory_ok(i, min_ram, min_disk)
                 ),
                 default=None,
             )
@@ -487,6 +498,8 @@ class Search:
             "catalog_size": len(self.items),
             "minimum_price_uzs": minimum if minimum and minimum > cap else None,
             "mode": mode,
+            "ram_min_gb": min_ram,
+            "storage_min_gb": min_disk,
             "ms": round((time.perf_counter() - start) * 1000, 2),
             "results": [
                 dict(**self.items[i], score=round(float(score[i]), 4))
