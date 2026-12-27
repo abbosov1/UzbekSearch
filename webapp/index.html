@@ -25,11 +25,11 @@
 <p style="margin-top:24px"><small id="dates"></small></p>
 <footer><span>Narxlar kuzatuv sanasiga tegishli.</span><a href="https://abbosovm.uz/#projects">Barcha loyihalar ↗</a></footer></main>
 <script type="module">
-import {normalizeBudgetCeilings} from './budget.mjs'
+import {normalizeBudgetCeilings,normalizeProductTerms} from './budget.mjs'
 import {memoryLimits} from './memory.mjs'
 const $=id=>document.getElementById(id);
 const node=(tag,value,cls)=>{const el=document.createElement(tag);el.textContent=value;if(cls)el.className=cls;return el};
-const clean=t=>t.toLowerCase().replace(/['‘’ʻʼ\`]/g,'').replace(/[^\p{L}\d]+/gu,' ').trim();
+const clean=t=>normalizeProductTerms(t.toLowerCase().normalize('NFC').replace(/['‘’ʻʼ\`]/g,'').replace(/[^\p{L}\d]+/gu,' ').trim());
 const money=n=>n.toLocaleString('ru-RU')+' so‘m';
 let data,vec;
 function terms(t){
