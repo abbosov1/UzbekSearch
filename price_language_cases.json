@@ -1,0 +1,98 @@
+{
+  "description": "Authored query cases, synthetic rate 12000 UZS/USD; legacy browser amount pattern exported by main ef573745...",
+  "legacy_pattern": "(?<![\\p{L}\\p{N}_.,])(?:(?<prefix>до|max|under|up\\s+to)\\s+)?(?:(?<before>(?:\\$|usd|dol{1,2}ar(?:s|i)?|доллар(?:ов|а)?))\\s*)?(?<value>(?:\\d{1,3}(?:[ .,\\u00a0\\u202f]\\d{3})+|\\d+)(?:[.,]\\d{1,2})?)(?:\\s*(?<scale>ming|минг|тыс(?:яч)?|mln|million|миллион(?:ов|а)?|млн|k))?(?:\\s*(?<currency>(?:\\$|usd|dol{1,2}ar(?:s|i)?|доллар(?:ов|а)?)|so['‘’ʻʼ\\x60]?m|uzs|с[ўу]м))?(?:\\s*(?<end>gacha|dan\\s+arzon|гача))?(?![\\p{L}\\p{N}_])",
+  "legacy_usd": "(?:\\$|usd|dol{1,2}ar(?:s|i)?|доллар(?:ов|а)?)",
+  "cases": [
+    [
+      "MacBook Air 1000 dollardan oshmasin",
+      "MacBook Air 1000 dollar gacha",
+      "MacBook Air",
+      12000000,
+      true
+    ],
+    [
+      "MacBook Air 8 mln so‘mdan qimmat bo‘lmasin",
+      "MacBook Air 8 mln so‘m gacha",
+      "MacBook Air",
+      8000000,
+      false
+    ],
+    [
+      "макбук air 1000 доллардан ошмасин",
+      "макбук air 1000 доллар gacha",
+      "макбук air",
+      12000000,
+      true
+    ],
+    [
+      "MacBook Air 1000 USD dan oshmasin",
+      "MacBook Air 1000 USD gacha",
+      "MacBook Air",
+      12000000,
+      true
+    ],
+    [
+      "MacBook Air 1,5k USD dan ko‘p bo‘lmasin",
+      "MacBook Air 1,5k USD gacha",
+      "MacBook Air",
+      18000000,
+      true
+    ],
+    [
+      "noutbuk 800 mingdan ortiq bo'lmasin",
+      "noutbuk 800 ming gacha",
+      "noutbuk",
+      800000,
+      false
+    ],
+    [
+      "макбук 10 миллион сўмдан қиммат бўлмасин",
+      "макбук 10 миллион сўм gacha",
+      "макбук",
+      10000000,
+      false
+    ],
+    [
+      "MacBook Air $1000 dan oshmasin",
+      "MacBook Air $1000 gacha",
+      "MacBook Air",
+      12000000,
+      true
+    ],
+    [
+      "iPhone 15 2,000 dollardan oshmasin",
+      "iPhone 15 2,000 dollar gacha",
+      "iPhone 15",
+      24000000,
+      true
+    ],
+    [
+      "noutbuk 10 mln so‘m gacha",
+      "noutbuk 10 mln so‘m gacha",
+      "noutbuk",
+      10000000,
+      false
+    ],
+    [
+      "MacBook Air 1000 dollardan qimmatroq",
+      "MacBook Air 1000 dollardan qimmatroq",
+      "MacBook Air 1000 dollardan qimmatroq",
+      null,
+      false
+    ],
+    [
+      "noutbuk 16GB dan oshmasin",
+      "noutbuk 16GB dan oshmasin",
+      "noutbuk 16GB dan oshmasin",
+      null,
+      false
+    ],
+    [
+      "Pixel 8 Pro",
+      "Pixel 8 Pro",
+      "Pixel 8 Pro",
+      null,
+      false
+    ]
+  ]
+}

@@ -5,6 +5,7 @@
   "files": [
     "README.md",
     "assist.js",
+    "budget.mjs",
     "catalog-license.txt",
     "catalog.json",
     "clip.json",

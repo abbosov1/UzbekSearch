@@ -86,3 +86,17 @@ def test_catalog_integrity():
     assert len({r["id"] for r in engine.items}) == len(engine.items)
     assert all(r["price"] > 0 for r in engine.items)
     assert engine.vectors.shape == (len(engine.items), 384)
+
+def test_native_uzbek_upper_budget_phrases():
+    for q, control, cap in [
+        ("macbook 1000 dollardan oshmasin", "macbook 1000 dollargacha", 12118670),
+        ("macbook 10 mln so‘mdan qimmat bo‘lmasin", "macbook 10 mln so‘mgacha", 10000000),
+        ("макбук 1000 доллардан ошмасин", "макбук 1000 долларгача", 12118670),
+    ]:
+        expected = engine.rank(control, limit=50)
+        actual = engine.rank(q, limit=50)
+        assert expected["results"]
+        assert actual["cap"] == cap
+        assert actual["currency"] == expected["currency"]
+        assert [p["id"] for p in actual["results"]] == [p["id"] for p in expected["results"]]
+        assert all(p["price"] <= cap for p in actual["results"])
