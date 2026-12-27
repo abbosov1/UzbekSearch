@@ -64,4 +64,48 @@ class ConstraintTests(unittest.TestCase):
                     self.assertEqual([x["id"] for x in result["results"]],["fit"])
                     self.assertEqual((result["ram_min_gb"],result["storage_min_gb"],result["cap"]),(16,512,12000000))
 
+class CyrillicKeywordFallbackTests(unittest.TestCase):
+    def setUp(self):
+        self.engine = build(Path("search.py").read_text())
+        # Keyword fallback must not need the neural encoder.
+        self.engine.encoder.encode = lambda *args, **kwargs: self.fail("keyword invoked E5")
+
+    def test_cyrillic_brand_budget_and_memory_match_latin(self):
+        for cyrillic, latin, cap, ram, disk, ids in [
+            ("макбук 1000 доллардан ошмасин", "macbook 1000 dollardan oshmasin",
+             12000000, None, None, {"fit", "smallram", "smalldisk", "unknown"}),
+            ("макбук 7 миллион сўмдан қиммат бўлмасин", "macbook 7 mln so‘mdan qimmat bo‘lmasin",
+             7000000, None, None, {"smallram", "smalldisk", "unknown"}),
+            ("макбук 16/512 1000 доллардан ошмасин", "macbook 16/512 1000 dollardan oshmasin",
+             12000000, 16, 512, {"fit"}),
+            ("макбук 16/512 1 доллардан ошмасин", "macbook 16/512 1 dollardan oshmasin",
+             12000, 16, 512, set()),
+        ]:
+            with self.subTest(cyrillic=cyrillic):
+                result = self.engine.rank(cyrillic, "keyword", 50)
+                control = self.engine.rank(latin, "keyword", 50)
+                self.assertEqual(result["results"], control["results"])
+                self.assertEqual({x["id"] for x in result["results"]}, ids)
+                self.assertEqual((result["cap"], result["ram_min_gb"], result["storage_min_gb"]),
+                                 (cap, ram, disk))
+                self.assertTrue(all(x["price"] <= cap for x in result["results"]))
+
+    def test_preserve_native_literal_matches_and_only_fallback_within_budget(self):
+        engine = build(Path("search.py").read_text(), [
+            ("native", "Беспроводные наушники", 300000),
+            ("latin", "simsiz quloqchin", 100000),
+            ("unrelated", "USB kabel", 10000),
+        ])
+        engine.encoder.encode = lambda *args, **kwargs: self.fail("keyword invoked E5")
+        literal = engine.rank("беспроводные наушники", "keyword")
+        self.assertEqual(literal["normalized"], "беспроводные наушники")
+        self.assertEqual([x["id"] for x in literal["results"]], ["native"])
+        fallback = engine.rank("беспроводные наушники 200 minggacha", "keyword")
+        self.assertEqual(fallback["normalized"], "simsiz quloqchin")
+        self.assertEqual(fallback["cap"], 200000)
+        self.assertEqual([x["id"] for x in fallback["results"]], ["latin"])
+        self.assertEqual(engine.rank("беспроводные наушники 1 gacha", "keyword")["results"], [])
+        self.assertEqual(engine.rank("жжжжфффф", "keyword")["results"], [])
+
+
 if __name__=="__main__": unittest.main()
