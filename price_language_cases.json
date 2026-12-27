@@ -93,6 +93,146 @@
       "Pixel 8 Pro",
       null,
       false
+    ],
+    [
+      "simsiz quloqchin 200 ming so‘mdan qimmat bo‘lmasin",
+      "simsiz quloqchin 200 ming so‘m gacha",
+      "simsiz quloqchin",
+      200000,
+      false
+    ],
+    [
+      "simsiz quloqçin 200 ming sömdan qimmat bölmasin",
+      "simsiz quloqçin 200 ming so‘m gacha",
+      "simsiz quloqçin",
+      200000,
+      false
+    ],
+    [
+      "simsiz quloqchin 200 ming sömgacha",
+      "simsiz quloqchin 200 ming so‘mgacha",
+      "simsiz quloqchin",
+      200000,
+      false
+    ],
+    [
+      "simsiz quloqchin 200 ming so‘mgacha",
+      "simsiz quloqchin 200 ming so‘mgacha",
+      "simsiz quloqchin",
+      200000,
+      false
+    ],
+    [
+      "симсиз қулоқчин 200 минг сўмдан қиммат бўлмасин",
+      "симсиз қулоқчин 200 минг сўм gacha",
+      "симсиз қулоқчин",
+      200000,
+      false
+    ],
+    [
+      "simsiz quloqçin 200 ming sömgaça",
+      "simsiz quloqçin 200 ming so‘m gacha",
+      "simsiz quloqçin",
+      200000,
+      false
+    ],
+    [
+      "simsiz quloqçin 200 ming so‘mdan qimmat bölmasin",
+      "simsiz quloqçin 200 ming so‘m gacha",
+      "simsiz quloqçin",
+      200000,
+      false
+    ],
+    [
+      "simsiz quloqchin 200 ming sömdan ko‘p bo‘lmasin",
+      "simsiz quloqchin 200 ming so‘m gacha",
+      "simsiz quloqchin",
+      200000,
+      false
+    ],
+    [
+      "simsiz quloqçin 200 ming so‘mdan köp bölmasin",
+      "simsiz quloqçin 200 ming so‘m gacha",
+      "simsiz quloqçin",
+      200000,
+      false
+    ],
+    [
+      "simsiz quloqçin 200 ming sömdan oşmasin",
+      "simsiz quloqçin 200 ming so‘m gacha",
+      "simsiz quloqçin",
+      200000,
+      false
+    ],
+    [
+      "simsiz quloqçin 200 ming sömdan qimmat bölmasin",
+      "simsiz quloqçin 200 ming so‘m gacha",
+      "simsiz quloqçin",
+      200000,
+      false
+    ],
+    [
+      "simsiz quloqçin 200 ming sömgaça",
+      "simsiz quloqçin 200 ming so‘m gacha",
+      "simsiz quloqçin",
+      200000,
+      false
+    ],
+    [
+      "simsiz quloqçin 200 ming gaça",
+      "simsiz quloqçin 200 ming gacha",
+      "simsiz quloqçin",
+      200000,
+      false
+    ],
+    [
+      "simsiz quloqçin 200 ming SÖM",
+      "simsiz quloqçin 200 ming so‘m",
+      "simsiz quloqçin",
+      200000,
+      false
+    ],
+    [
+      "simsiz quloqçin 1 sömgaça",
+      "simsiz quloqçin 1 so‘m gacha",
+      "simsiz quloqçin",
+      1,
+      false
+    ],
+    [
+      "ŞAHIN 8 Pro",
+      "ŞAHIN 8 Pro",
+      "ŞAHIN 8 Pro",
+      null,
+      false
+    ],
+    [
+      "Söm 8 Pro",
+      "Söm 8 Pro",
+      "Söm 8 Pro",
+      null,
+      false
+    ],
+    [
+      "Çelik 16GB RAM",
+      "Çelik 16GB RAM",
+      "Çelik 16GB RAM",
+      null,
+      false
+    ],
+    [
+      "Çelik 200 sömmer",
+      "Çelik 200 sömmer",
+      "Çelik 200 sömmer",
+      null,
+      false
+    ],
+    [
+      "MacBook Air 8 Pro",
+      "MacBook Air 8 Pro",
+      "MacBook Air 8 Pro",
+      null,
+      false
     ]
   ]
 }
