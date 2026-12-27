@@ -29,6 +29,7 @@ def build():
     for name in ("index.html", "design.css", "ort-license.txt"):
         shutil.copy(BROWSER / name, out)
     shutil.copy(BROWSER / "apache.txt", out / "catalog-license.txt")
+    shutil.copy(BROWSER.parent / "webapp" / "budget.mjs", out)
     shutil.copy(npm / "@huggingface/tokenizers/LICENSE", out / "tokenizers-license.txt")
     for suffix in ("wasm", "mjs"):
         shutil.copy(
