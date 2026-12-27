@@ -336,10 +336,36 @@ def parse(text):
     return budget(text)[:2]
 
 
-def matches(query, words, title):
+# Restrict exact model matching to explicit Galaxy phone-family codes.
+GALAXY_MODEL = re.compile(r"(?:^|\s)galaxy\s+([ams]\d{2}(?:s|e|fe)?)(?=\s|$)", re.IGNORECASE)
+NEGATED_COVER = re.compile(
+    r"(?<!\w)(?:g['‘’ʻʼ`]?ilof|ğilof|ғилоф|чехол|chexol|chehol|case)\s+(?:emas|эмас)(?!\w)",
+    re.IGNORECASE,
+)
+PHONE_FOCUS = {"iphone", "galaxy", "redmi", "pixel", "samsung", "poco", "honor", "xiaomi", "huawei"}
+
+
+def without_negated_cover(text):
+    """Only strip unambiguous cover+emas phrases for a recognized phone query."""
+    candidate = NEGATED_COVER.sub(" ", text)
+    if candidate == text:
+        return text
+    terms = set(expand(candidate).split()) - STOP
+    # A second explicit accessory request may express a different intent.
+    phone = bool(terms & {"iphone", "galaxy", "redmi", "pixel"}) or (
+        bool(terms & PHONE_FOCUS) and bool(terms & {"telefon", "smartfon"})
+    )
+    if phone and not terms & ACCESSORIES:
+        return " ".join(candidate.split())
+    return text
+
+
+def matches(query, words, title, exact_models=()):
     focus = query & FOCUS
     if focus:
         if not (focus | (query & MODELS)).issubset(words):
+            return False
+        if any(not any(clean(w.translate(ABC)) == model for w in words) for model in exact_models):
             return False
         # A MacBook Neo with an A18 Pro chip is not a MacBook Pro.
         if "macbook" in query and any(
@@ -435,9 +461,10 @@ class Search:
         )
         if min_ram or min_disk:
             mask = np.asarray([i for i in mask if self._memory_ok(i, min_ram, min_disk)], dtype=int)
-        query = clean(q)
+        rank_q = without_negated_cover(q)
+        query = clean(rank_q)
         if mode not in ("keyword", "semantic"):
-            query = expand(q)
+            query = expand(rank_q)
             tokens = []
             for t in query.split():
                 if len(t) > 5 and t not in FOCUS and t not in self.word.vocabulary_:
@@ -448,14 +475,16 @@ class Search:
                         t = match[0]
                 tokens.append(t)
             query = " ".join(tokens)
-        terms = set(expand(q).split()) - STOP
+        canonical_terms = expand(rank_q)
+        terms = set(canonical_terms.split()) - STOP
+        exact_models = GALAXY_MODEL.findall(canonical_terms)
         minimum = None
         if cap is not None and "macbook" in terms:
             minimum = min(
                 (
                     item["price"]
                     for i, item in enumerate(self.items)
-                    if matches(terms, self.tokens[i], self.titles[i])
+                    if matches(terms, self.tokens[i], self.titles[i], exact_models)
                     and terms.issubset(self.tokens[i])
                     and self._memory_ok(i, min_ram, min_disk)
                 ),
@@ -463,7 +492,7 @@ class Search:
             )
         if terms & FOCUS:
             mask = np.asarray(
-                [i for i in mask if matches(terms, self.tokens[i], self.titles[i])],
+                [i for i in mask if matches(terms, self.tokens[i], self.titles[i], exact_models)],
                 dtype=int,
             )
         if mode == "keyword":
@@ -473,13 +502,13 @@ class Search:
             # normalization used by the other lexical modes. Hard filters above
             # remain unchanged and this does not invoke the semantic encoder.
             if mask.size and re.search(r"[\u0400-\u052f]", query) and not np.any(score[mask] > 0):
-                canonical = expand(q)
+                canonical = expand(rank_q)
                 if canonical != query:
                     fallback = (self.words @ self.word.transform([canonical]).T).toarray().ravel()
                     if np.any(fallback[mask] > 0):
                         query, score = canonical, fallback
         else:
-            dense = self.vectors @ self.encoder.encode([q], query=True)[0]
+            dense = self.vectors @ self.encoder.encode([rank_q], query=True)[0]
             if mode == "semantic":
                 score = dense
             else:
