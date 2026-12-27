@@ -7,7 +7,7 @@ import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
 from memory_limits import title_memory
 
-def build(source):
+def build(source, fixtures=None):
     tree=ast.parse(source)
     # Avoid catalog/model I/O; exercise Search.rank itself with frozen fixtures.
     tree.body=[n for n in tree.body if not (
@@ -19,14 +19,16 @@ def build(source):
         "fuzz":SimpleNamespace(ratio=None)}
     exec(compile(tree,"search.py","exec"),ns)
     engine=ns["Search"].__new__(ns["Search"])
-    engine.items=[{"id":i,"title":t,"price":p} for i,t,p in [
+    if fixtures is None:
+        fixtures = [
         ("fit","MacBook Air 16GB/512GB",8000000),
         ("smallram","MacBook Air 8GB/512GB",6000000),
         ("smalldisk","MacBook Air 16GB/256GB",6000000),
         ("overbudget","MacBook Air 32GB/1TB",13000000),
         ("unknown","MacBook Air 512GB",4000000),
         ("case","MacBook Air case 16GB/512GB",100000),
-    ]]
+        ]
+    engine.items=[{"id":i,"title":t,"price":p} for i,t,p in fixtures]
     engine.prices=np.array([i["price"] for i in engine.items])
     engine.titles=[ns["clean"](i["title"]) for i in engine.items]
     engine.tokens=[set(t.split()) for t in engine.titles]
