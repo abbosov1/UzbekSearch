@@ -10,10 +10,10 @@
 <p style="margin-top:24px"><small id="dates"></small></p>
 <footer><span><a href="https://github.com/abbosov1/UzbekSearch">Python API va benchmark</a> · <a href="https://www.kaggle.com/datasets/kaggledotnet1/uzum-dataset">Kaggle / kaggledotnet1</a></span><a href="https://abbosovm.uz/" target="_blank" rel="noopener">abbosovm.uz ↗</a></footer></main>
 <script type="module">
-import {normalizeBudgetCeilings} from './budget.mjs'
+import {normalizeBudgetCeilings,normalizeProductTerms} from './budget.mjs'
 const $=id=>document.getElementById(id);
 const node=(tag,value,cls)=>{const el=document.createElement(tag);el.textContent=value;if(cls)el.className=cls;return el};
-const clean=t=>t.toLowerCase().replace(/['‘’ʻʼ\`]/g,'').replace(/[^\p{L}\d]+/gu,' ').trim();
+const clean=t=>normalizeProductTerms(t.toLowerCase().normalize('NFC').replace(/['‘’ʻʼ\`]/g,'').replace(/[^\p{L}\d]+/gu,' ').trim());
 const money=n=>n.toLocaleString('ru-RU')+' so‘m';
 let data,vec;
 function terms(t){

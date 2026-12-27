@@ -4,9 +4,22 @@ const usd=String.raw`(?:\$|usd|dol{1,2}ar(?:s|i)?|доллар(?:ов|а)?)`
 const currency=String.raw`(?:${usd}|so['‘’ʻʼ\x60]?m|uzs|с[ўу]м)`
 const scale=String.raw`(?:ming|минг|тыс(?:яч)?|mln|million|миллион(?:ов|а)?|млн|k)`
 const apos=String.raw`['‘’ʻʼ\x60]`
-const upper=String.raw`(?:dan|дан)\s*(?:oshmasin|ошмасин|(?:qimmat|ko${apos}?p|ortiq)\s+bo${apos}?lmasin|(?:қиммат|кўп|ортиқ)\s+бўлмасин)`
+const o=String.raw`(?:o${apos}?|ö|o\u0308)`
+const sh=String.raw`(?:sh|ş|s\u0327)`
+const gacha=String.raw`ga(?:ç|c\u0327)a`
+const upper=String.raw`(?:dan|дан)\s*(?:o${sh}masin|ошмасин|(?:qimmat|k${o}p|ortiq)\s+b${o}lmasin|(?:қиммат|кўп|ортиқ)\s+бўлмасин)`
+const revisedCurrency=new RegExp(String.raw`(?<![\p{L}\p{N}_.,])(?<number>${value}\s*(?:${scale}\s*)?)s(?:ö|o\u0308)m(?=(?:gacha|${gacha}|${upper})(?![\p{L}\p{N}_])|(?![\p{L}\p{N}_]))`,'giu')
+const revisedEnd=new RegExp(String.raw`(?<![\p{L}\p{N}_.,])(?<amount>(?:${usd}\s*${value}(?:\s*${scale})?|${value}(?:\s*${scale})?(?:\s*${currency})?))\s*${gacha}(?![\p{L}\p{N}_])`,'giu')
 const ceiling=new RegExp(String.raw`(?<![\p{L}\p{N}_.,])(?<amount>(?:${usd}\s*${value}(?:\s*${scale})?|${value}\s*(?:${scale}(?:\s*${currency})?|${currency})))\s*${upper}(?![\p{L}\p{N}_])`,'giu')
 
 export function normalizeBudgetCeilings(text) {
+  text=text.replace(revisedCurrency,(...args)=>args.at(-1).number+'so‘m')
+  text=text.replace(revisedEnd,(...args)=>args.at(-1).amount+' gacha')
   return text.replace(ceiling, (...args)=>args.at(-1).amount+' gacha')
+}
+
+// Separate, exact product/guard aliases (not arbitrary brand transliteration).
+const productWords=new Map(Object.entries({"quloqçin":"quloqchin","çangyutgiç":"changyutgich","çexol":"chexol","planşet":"planshet","ğilof":"gilof","yuviş":"yuvish","maşinasi":"mashinasi","sovutgiç":"sovutgich","muzlatgiç":"muzlatgich","quvvatlagiç":"quvvatlagich","zaryadlovçi":"zaryadlovchi","zaryadlaş":"zaryadlash"}))
+export function normalizeProductTerms(text) {
+  return text.split(' ').map(word=>productWords.get(word)??word).join(' ')
 }

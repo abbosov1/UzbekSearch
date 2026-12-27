@@ -1,7 +1,7 @@
 """Normalize explicit Uzbek upper-price phrases before the existing amount parser.
 
-Only quantified currency/scale expressions followed by a supported ceiling phrase
-are changed. Other numbers, negation, and hardware units are left untouched.
+Only explicit quantified money/ceiling expressions and supported upper limit
+phrases are changed. Other numbers, negation, and hardware units stay untouched.
 """
 import re
 
@@ -10,7 +10,21 @@ _USD = r"(?:\$|usd|dol{1,2}ar(?:s|i)?|доллар(?:ов|а)?)"
 _CURRENCY = rf"(?:{_USD}|so['‘’ʻʼ\x60]?m|uzs|с[ўу]м)"
 _SCALE = r"(?:ming|минг|тыс(?:яч)?|mln|million|миллион(?:ов|а)?|млн|k)"
 _APOS = r"['‘’ʻʼ\x60]"
-_UPPER = rf"(?:(?:dan|дан)\s*(?:oshmasin|ошмасин|(?:qimmat|ko{_APOS}?p|ortiq)\s+bo{_APOS}?lmasin|(?:қиммат|кўп|ортиқ)\s+бўлмасин))"
+_O = rf"(?:o{_APOS}?|ö|o\u0308)"
+_SH = r"(?:sh|ş|s\u0327)"
+_GACHA = r"ga(?:ç|c\u0327)a"
+_UPPER = rf"(?:(?:dan|дан)\s*(?:o{_SH}masin|ошмасин|(?:qimmat|k{_O}p|ortiq)\s+b{_O}lmasin|(?:қиммат|кўп|ортиқ)\s+бўлмасин))"
+# Recognize the revised currency only in an explicit quantified expression.
+# A specific word mapping, not Unicode-wide accent stripping; keep surrounding
+# product spelling unchanged for display and the separate retrieval normalizer.
+_REVISED_CURRENCY = re.compile(
+    rf"(?<![\w.,])(?P<number>{_VALUE}\s*(?:{_SCALE}\s*)?)s(?:ö|o\u0308)m(?=(?:gacha|{_GACHA}|{_UPPER})(?!\w)|(?!\w))",
+    re.IGNORECASE,
+)
+_REVISED_END = re.compile(
+    rf"(?<![\w.,])(?P<amount>(?:{_USD}\s*{_VALUE}(?:\s*{_SCALE})?|{_VALUE}(?:\s*{_SCALE})?(?:\s*{_CURRENCY})?))\s*{_GACHA}(?!\w)",
+    re.IGNORECASE,
+)
 _CEIL = re.compile(
     rf"(?<![\w.,])(?P<amount>(?:{_USD}\s*{_VALUE}(?:\s*{_SCALE})?|{_VALUE}\s*(?:{_SCALE}(?:\s*{_CURRENCY})?|{_CURRENCY})))\s*{_UPPER}(?!\w)",
     re.IGNORECASE,
@@ -18,5 +32,7 @@ _CEIL = re.compile(
 
 
 def normalize_budget_ceilings(text):
-    """Use the existing parser's gacha token; no change to budget arithmetic."""
+    """Use the existing parser's money/gacha tokens; no arithmetic change."""
+    text = _REVISED_CURRENCY.sub(lambda m: m["number"] + "so‘m", text)
+    text = _REVISED_END.sub(lambda m: m["amount"] + " gacha", text)
     return _CEIL.sub(lambda m: m["amount"] + " gacha", text)

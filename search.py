@@ -7,6 +7,7 @@ import json
 import os
 import re
 import time
+import unicodedata
 import zipfile
 from bisect import bisect_left
 from collections import defaultdict
@@ -142,8 +143,27 @@ ABC = str.maketrans(
 MARKS = str.maketrans("", "", "'‘’ʻʼ`")
 
 
+# Exact revised forms of existing product/accessory vocabulary. NFC is only
+# used for internal matching; unknown brand diacritics and raw titles remain.
+REVISED_PRODUCT_TERMS = {
+    "quloqçin": "quloqchin",
+    "çangyutgiç": "changyutgich",
+    "çexol": "chexol",
+    "planşet": "planshet",
+    "ğilof": "gilof",
+    "yuviş": "yuvish",
+    "maşinasi": "mashinasi",
+    "sovutgiç": "sovutgich",
+    "muzlatgiç": "muzlatgich",
+    "quvvatlagiç": "quvvatlagich",
+    "zaryadlovçi": "zaryadlovchi",
+    "zaryadlaş": "zaryadlash",
+}
+
+
 def clean(text):
-    return " ".join(re.findall(r"\w+", text.casefold().translate(MARKS)))
+    internal = unicodedata.normalize("NFC", text.casefold().translate(MARKS))
+    return " ".join(REVISED_PRODUCT_TERMS.get(word, word) for word in re.findall(r"\w+", internal))
 
 
 def expand(text):

@@ -122,3 +122,32 @@ def test_cyrillic_keyword_fallback_real_catalog():
         assert all(p["price"] <= cap for p in actual["results"])
     empty = client.get("/search", params={"q": "макбук 1 доллардан ошмасин", "mode": "keyword"})
     assert empty.status_code == 200 and empty.json()["results"] == []
+
+
+def test_revised_latin_budget_api():
+    # Exercise the pinned real catalog through the FastAPI entry point, with
+    # legacy and revised/mixed forms. Keep this a functional guard check.
+    control = client.get("/search", params={
+        "q": "simsiz quloqchin 200 ming so‘mgacha", "mode": "keyword", "k": 50
+    })
+    assert control.status_code == 200
+    expected = control.json()
+    assert expected["cap"] == 200000 and expected["results"]
+    for query in [
+        "simsiz quloqçin 200 ming sömdan qimmat bölmasin",
+        "simsiz quloqchin 200 ming sömgacha",
+        "simsiz quloqc\u0327in 200 ming so\u0308mgac\u0327a",
+    ]:
+        response = client.get("/search", params={"q": query, "mode": "keyword", "k": 50})
+        assert response.status_code == 200
+        result = response.json()
+        assert result["cap"] == 200000
+        assert result["normalized"] == expected["normalized"] == "simsiz quloqchin"
+        assert result["results"] == expected["results"]
+        assert all(p["price"] <= 200000 for p in result["results"])
+    cyrillic = client.get("/search", params={
+        "q": "симсиз қулоқчин 200 минг сўмдан қиммат бўлмасин", "mode": "keyword", "k": 50
+    })
+    assert cyrillic.status_code == 200 and cyrillic.json()["cap"] == 200000
+    assert all(p["price"] <= 200000 for p in cyrillic.json()["results"])
+    assert parse("Şahin 8 Pro") == ("Şahin 8 Pro", None)
