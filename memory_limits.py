@@ -26,3 +26,26 @@ def memory_limits(query):
     clean = RAM.sub(memory, clean)
     clean = STORAGE.sub(disk, clean)
     return " ".join(clean.split()), max(ram, default=None), max(storage, default=None)
+
+def title_memory(title):
+    """Conservative title evidence for hard constraints; unknown is not a match."""
+    rams, disks = [], []
+    def pair(m):
+        rams.append(int(m[1]))
+        disks.append(int(m[2]) if m[2] else int(m[3])*1024)
+        return " "
+    def memory(m):
+        rams.append(int(m[1] or m[2]))
+        return " "
+    rest = RAM.sub(memory, PAIR.sub(pair, title))
+    # Bare small capacities and explicit GPU memory are not disk evidence.
+    for m in STORAGE.finditer(rest):
+        value = int(m[1]) * (1024 if m[2].lower() in ("tb", "тб") else 1)
+        phrase = m[0].lower()
+        after = rest[m.end():]
+        if (re.match(r"\s*(?:vram|gddr\d*|видеопамять)\b", after, re.I)
+                or re.search(r"\b(?:vram|gddr\d*|видеопамять)\s*$", rest[:m.start()], re.I)):
+            continue
+        if value >= 128 or re.search(r"ssd|hdd|xotira", phrase):
+            disks.append(value)
+    return max(rams, default=None), max(disks, default=None)
