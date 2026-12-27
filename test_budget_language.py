@@ -44,3 +44,30 @@ class BudgetLanguageTests(unittest.TestCase):
             result=engine.rank("noutbuk 800 mingdan ortiq bo'lmasin",mode)
             self.assertEqual(result["cap"],800000)
             self.assertEqual({p["id"] for p in result["results"]}, {"a","b"})
+
+
+    def test_revised_latin_hard_boundary_and_exact_product_aliases(self):
+        rows=[("low","simsiz quloqchin",150000),("boundary","simsiz quloqchin",200000),
+              ("high","simsiz quloqchin",250000)]
+        engine=build((ROOT / "search.py").read_text(),rows)
+        clean=engine.rank.__globals__["clean"]
+        self.assertEqual(clean("QUloqçin Planşet Ğilof Çangyutgiç"), "quloqchin planshet gilof changyutgich")
+        self.assertEqual(clean("quloqc\u0327in plans\u0327et g\u0306ilof"), "quloqchin planshet gilof")
+        self.assertEqual(clean("Şahin Çelik Bösch Güler"), "şahin çelik bösch güler")
+        control=engine.rank("simsiz quloqchin 200 ming so‘mgacha", "keyword")
+        for q, _, raw, cap, _ in FIXTURE["cases"]:
+            if not (raw.startswith(("simsiz", "симсиз")) and cap == 200000):
+                continue
+            for mode in MODES:
+                with self.subTest(q=q, mode=mode):
+                    result=engine.rank(q,mode)
+                    self.assertEqual(result["cap"], 200000)
+                    self.assertEqual(result["query"], raw)
+                    self.assertEqual({p["id"] for p in result["results"]}, {"low","boundary"})
+                    self.assertTrue(all(p["price"]<=200000 for p in result["results"]))
+                    if mode == "keyword":
+                        self.assertEqual(result["normalized"], "simsiz quloqchin")
+                        self.assertEqual(result["results"], control["results"])
+        empty=engine.rank("simsiz quloqçin 1 sömgaça","keyword")
+        self.assertEqual(empty["cap"],1)
+        self.assertEqual(empty["results"],[])
