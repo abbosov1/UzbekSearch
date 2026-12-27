@@ -44,14 +44,26 @@ function parse(q){
  });
  return [q.replaceAll('·',' ').trim(),cap,usd];
 }
-function eligible(keywords){
+// Explicit Galaxy model codes only; arbitrary alphanumeric strings are not hard filters.
+const galaxyModel=/(?:^|\s)galaxy\s+([ams]\d{2}(?:s|e|fe)?)(?=\s|$)/gi
+const negatedCover=/(?<![\p{L}\p{N}_])(?:g['‘’ʻʼ`]?ilof|ğilof|ғилоф|чехол|chexol|chehol|case)\s+(?:emas|эмас)(?![\p{L}\p{N}_])/giu
+function withoutNegatedCover(stripped){
+ const candidate=stripped.replace(negatedCover,' ')
+ if(candidate===stripped)return stripped
+ const keys=norm(candidate).split(' ').filter(t=>t&&!rules.stop.includes(t))
+ const phone=keys.some(t=>['iphone','galaxy','redmi','pixel'].includes(t))||
+  keys.some(t=>['samsung','poco','honor','xiaomi','huawei'].includes(t))&&keys.some(t=>['telefon','smartfon'].includes(t))
+ return phone&&!keys.some(t=>rules.accessories.includes(t))?candidate:stripped
+}
+function eligible(keywords,query){
  const brand=keywords.filter(k=>rules.focus.includes(k));
  if(!brand.length)return ()=>true;
  const strictNumbers=brand.some(b=>['macbook','iphone','ipad','galaxy','redmi','pixel','playstation'].includes(b));
  const required=keywords.filter(k=>brand.includes(k)||rules.models.includes(k)||strictNumbers&&/^\d+$/.test(k));
+ const exactModels=[...query.matchAll(galaxyModel)].map(m=>m[1]);
  const accessories=keywords.some(t=>rules.accessories.includes(t));
  const lines=brand.includes('macbook')?keywords.filter(t=>['pro','air','neo'].includes(t)):[];
- return p=>lines.every(t=>p.clean.includes('macbook '+t))&&required.every(t=>p.words.includes(t))&&(accessories||!p.words.some(t=>rules.accessories.includes(t)));
+ return p=>lines.every(t=>p.clean.includes('macbook '+t))&&required.every(t=>p.words.includes(t))&&exactModels.every(t=>p.words.some(w=>norm(w)===t))&&(accessories||!p.words.some(t=>rules.accessories.includes(t)));
 }
 const dollars=uzs=>'$'+(uzs/data.snapshot.usd_uzs).toLocaleString('en-US',{maximumFractionDigits:2});
 function cardFor(p,usd){
@@ -67,12 +79,12 @@ function cardFor(p,usd){
 async function search(){
  if(!data)return;
  const [q,cap,usd]=parse($('q').value);
- const query=norm(q);
+ const query=norm(withoutNegatedCover(q));
  $('out').replaceChildren();
  if(!query){$('status').textContent='Mahsulot nomini yozing.';return}
  const keys=query.split(' ').filter(k=>k.length>1&&!rules.stop.includes(k));
  const words=keys.filter(k=>!/^\d+$/.test(k));
- const ok=eligible(keys);
+ const ok=eligible(keys,query);
  const grams=terms(query);
  let emb,mode='Tezkor';
  for(const btn of document.querySelectorAll('form button,input'))btn.disabled=true;

@@ -151,3 +151,27 @@ def test_revised_latin_budget_api():
     assert cyrillic.status_code == 200 and cyrillic.json()["cap"] == 200000
     assert all(p["price"] <= 200000 for p in cyrillic.json()["results"])
     assert parse("Şahin 8 Pro") == ("Şahin 8 Pro", None)
+
+
+def test_explicit_galaxy_model_and_negated_cover_real_api():
+    from search import expand, ACCESSORIES
+
+    for q, model, cap in [
+        ("Samsung Galaxy A36 6 mln so‘mgacha", "a36", 6_000_000),
+        ("Самсунг Galaxy А26 5 млн сўмгача", "a26", 5_000_000),
+    ]:
+        r = client.get("/search", params={"q": q, "mode": "keyword", "k": 50})
+        assert r.status_code == 200
+        assert r.json()["cap"] == cap
+        for item in r.json()["results"]:
+            assert item["price"] <= cap
+            assert model in expand(item["title"]).split()
+
+    r = client.get("/search", params={
+        "q": "айфон 15 g‘ilof emas 9 mln so‘mgacha", "mode": "keyword", "k": 50
+    })
+    assert r.status_code == 200 and r.json()["cap"] == 9_000_000
+    assert "gilof" not in expand(r.json()["normalized"]).split()
+    for item in r.json()["results"]:
+        assert item["price"] <= 9_000_000
+        assert not (set(expand(item["title"]).split()) & ACCESSORIES)

@@ -29,6 +29,11 @@ jobs:
       - run: npm ci --prefix browser --no-audit
       - run: python browser/build.py
       - run: python -c "import json,pathlib; assert len(json.loads(pathlib.Path('data/site/catalog.json').read_text())['products']) == 6061"
+      - name: Confirm exact hosted intent regressions in Chromium (PR only)
+        if: github.event_name == 'pull_request'
+        run: |
+          python -m pip install playwright==1.62.0
+          python verify_hosted_intent_browser.py
       - name: Package source only after tests
         if: github.event_name == 'push'
         run: git archive -o UzbekSearch.zip HEAD

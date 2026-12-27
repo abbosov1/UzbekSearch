@@ -108,4 +108,51 @@ class CyrillicKeywordFallbackTests(unittest.TestCase):
         self.assertEqual(engine.rank("жжжжфффф", "keyword")["results"], [])
 
 
+class ExplicitIntentTests(unittest.TestCase):
+    def setUp(self):
+        self.engine = build(Path("search.py").read_text(), [
+            ("a34", "Samsung Galaxy A34 Smartfon", 4_000_000),
+            ("a33", "Samsung Galaxy A33 Smartfon", 3_000_000),
+            ("a34s", "Samsung Galaxy A34s Smartfon", 3_200_000),
+            ("a34_case", "Samsung Galaxy A34 Chexol", 100_000),
+            ("a33_case", "Samsung Galaxy A33 Chexol", 100_000),
+            ("a34_mixed", "Samsung Galaxy А34 Smartfon", 4_200_000),
+            ("a34_over", "Samsung Galaxy A34 Smartfon", 7_000_000),
+            ("iphone12", "iPhone 12 Smartfon", 4_000_000),
+            ("iphone_case", "iPhone 12 g'ilof", 100_000),
+            ("iphone_cable", "iPhone 12 kabel", 120_000),
+            ("iphone13", "iPhone 13 Smartfon", 3_800_000),
+            ("tv", "Samsung televizor A34", 3_000_000),
+        ])
+        self.engine.encoder.encode = lambda *a, **kw: self.fail("keyword invoked E5")
+
+    def ids(self, q):
+        r = self.engine.rank(q, "keyword", 50)
+        self.assertTrue(all(x["price"] <= r["cap"] for x in r["results"]))
+        return {x["id"] for x in r["results"]}
+
+    def test_explicit_galaxy_model_is_exact_and_cap_applies(self):
+        for q in ("Galaxy A34 telefon 6 mln so‘mgacha",
+                  "Samsung Galaxy А34 telefon 6 млн сўмгача"):
+            with self.subTest(q=q):
+                self.assertEqual(self.ids(q), {"a34", "a34_mixed"})
+
+    def test_explicit_negative_cover_does_not_return_accessories(self):
+        for q in ("iPhone 12 telefon g‘ilof emas 5 mln so‘mgacha",
+                  "айфон 12 чехол эмас 5 млн сўмгача",
+                  "iPhone 12 telefon ğilof emas 5 mln so‘mgacha"):
+            with self.subTest(q=q):
+                self.assertEqual(self.ids(q), {"iphone12"})
+
+    def test_affirmative_and_ambiguous_accessories_preserved(self):
+        self.assertIn("iphone_case", self.ids("iPhone 12 g‘ilof 300 ming so‘mgacha"))
+        self.assertIn("a34_case", self.ids("Samsung Galaxy A34 g‘ilof 300 ming so‘mgacha"))
+        self.assertNotIn("a33_case", self.ids("Samsung Galaxy A34 g‘ilof 300 ming so‘mgacha"))
+        self.assertIn("iphone_cable", self.ids("iPhone 12 g‘ilof emas kabel 300 ming so‘mgacha"))
+
+    def test_non_galaxy_model_and_cap_unchanged(self):
+        self.assertIn("tv", self.ids("Samsung televizor A34 6 mln so‘mgacha"))
+        self.assertEqual(self.ids("Galaxy A34 1 so‘mgacha"), set())
+
+
 if __name__=="__main__": unittest.main()

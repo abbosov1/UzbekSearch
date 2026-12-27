@@ -31,4 +31,36 @@ for(const path of ['browser/index.html','webapp/index.html']){
       }
     })
   }
+  // Exercise the full embedded intent + eligibility helper in both browser templates.
+  const normSource=source.slice(source.indexOf('function norm(q){'),source.indexOf('let rules;'))
+  const guardStart=source.indexOf('// Explicit Galaxy model codes only')
+  const guards=source.slice(guardStart,source.indexOf('const dollars=uzs',guardStart))
+  const focus=['iphone','galaxy','samsung','redmi','pixel']
+  const testRules={focus,models:['pro','max','mini'],accessories:['gilof','chexol','case','kabel','uchun'],stop:['uchun','menga','kerak']}
+  const testData={aliases:{'айфон':'iphone','самсунг':'samsung','чехол':'chexol','телефон':'telefon'},alphabet:{'а':'a','э':'e','м':'m','с':'s','ч':'ch','е':'e','х':'x','о':'o','л':'l'}}
+  const {norm,withoutNegatedCover,eligible}=new Function('rules','data','normalizeProductTerms',cleanLine+';'+normSource+guards+';return {norm,withoutNegatedCover,eligible}')(testRules,testData,normalizeProductTerms)
+  function accepts(q,t){
+    const query=norm(withoutNegatedCover(q))
+    return eligible(query.split(' ').filter(x=>x.length>1&&!testRules.stop.includes(x)),query)({clean:lexical(t),words:lexical(t).split(' ')})
+  }
+  test(path+' exact adjacent Galaxy model only',()=>{
+    assert.equal(accepts('Samsung Galaxy A34 telefon','Samsung Galaxy A34 Smartfon'),true)
+    assert.equal(accepts('Samsung Galaxy А34 telefon','Samsung Galaxy А34 Smartfon'),true)
+    assert.equal(accepts('Samsung Galaxy A34 telefon','Samsung Galaxy A33 Smartfon'),false)
+    assert.equal(accepts('Samsung Galaxy A34 telefon','Samsung Galaxy A34s Smartfon'),false)
+    assert.equal(accepts('Samsung televizor A34','Samsung televizor A33'),true)
+    assert.equal(accepts('Samsung Galaxy Tab S24','Samsung Galaxy Tab S25'),true)
+  })
+  test(path+' explicit negative covers and affirmative controls',()=>{
+    for(const q of ['iPhone 12 telefon g‘ilof emas','айфон 12 чехол эмас','iPhone 12 ğilof emas']){
+      assert.equal(accepts(q,'iPhone 12 Smartfon'),true)
+      assert.equal(accepts(q,"iPhone 12 g'ilof"),false)
+    }
+    assert.equal(accepts('iPhone 12 gilof',"iPhone 12 g'ilof"),true)
+    assert.equal(accepts('iPhone 12 gilof emas kabel','iPhone 12 kabel'),true)
+    assert.equal(withoutNegatedCover("gilof emas kabel"),"gilof emas kabel")
+    assert.equal(accepts('Samsung Galaxy A34 gilof','Samsung Galaxy A34 gilof'),true)
+    assert.equal(accepts('Samsung Galaxy A34 gilof','Samsung Galaxy A33 gilof'),false)
+  })
+
 }
