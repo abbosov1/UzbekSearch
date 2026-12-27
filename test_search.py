@@ -100,3 +100,25 @@ def test_native_uzbek_upper_budget_phrases():
         assert actual["currency"] == expected["currency"]
         assert [p["id"] for p in actual["results"]] == [p["id"] for p in expected["results"]]
         assert all(p["price"] <= cap for p in actual["results"])
+
+
+def test_cyrillic_keyword_fallback_real_catalog():
+    # Known current pinned catalog has 15 eligible offers at USD 1000,
+    # and three at UZS 10 million. Check the public API, not just the parser.
+    for cyrillic, latin, cap, count in [
+        ("макбук 1000 доллардан ошмасин", "macbook 1000 dollardan oshmasin", 12118670, 15),
+        ("макбук 10 миллион сўмдан қиммат бўлмасин", "macbook 10 mln so‘mdan qimmat bo‘lmasin", 10000000, 3),
+    ]:
+        a = client.get("/search", params={"q": cyrillic, "mode": "keyword", "k": 50})
+        b = client.get("/search", params={"q": latin, "mode": "keyword", "k": 50})
+        assert a.status_code == b.status_code == 200
+        actual, control = a.json(), b.json()
+        assert actual["mode"] == "keyword"
+        assert actual["normalized"] == control["normalized"] == "macbook"
+        assert actual["cap"] == control["cap"] == cap
+        assert actual["currency"] == control["currency"]
+        assert len(actual["results"]) == count
+        assert actual["results"] == control["results"]
+        assert all(p["price"] <= cap for p in actual["results"])
+    empty = client.get("/search", params={"q": "макбук 1 доллардан ошмасин", "mode": "keyword"})
+    assert empty.status_code == 200 and empty.json()["results"] == []
