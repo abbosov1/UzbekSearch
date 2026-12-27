@@ -448,6 +448,16 @@ class Search:
             )
         if mode == "keyword":
             score = (self.words @ self.word.transform([query]).T).toarray().ravel()
+            # Preserve literal matches, including Cyrillic catalog titles. Only
+            # if no eligible literal hit exists, try the existing alias/script
+            # normalization used by the other lexical modes. Hard filters above
+            # remain unchanged and this does not invoke the semantic encoder.
+            if mask.size and re.search(r"[\u0400-\u052f]", query) and not np.any(score[mask] > 0):
+                canonical = expand(q)
+                if canonical != query:
+                    fallback = (self.words @ self.word.transform([canonical]).T).toarray().ravel()
+                    if np.any(fallback[mask] > 0):
+                        query, score = canonical, fallback
         else:
             dense = self.vectors @ self.encoder.encode([q], query=True)[0]
             if mode == "semantic":
