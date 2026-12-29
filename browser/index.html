@@ -10,7 +10,7 @@
 <p style="margin-top:24px"><small id="dates"></small></p>
 <footer><span><a href="https://github.com/abbosov1/UzbekSearch">Python API va benchmark</a> · <a href="https://www.kaggle.com/datasets/kaggledotnet1/uzum-dataset">Kaggle / kaggledotnet1</a></span><a href="https://abbosovm.uz/" target="_blank" rel="noopener">abbosovm.uz ↗</a></footer></main>
 <script type="module">
-import {normalizeBudgetCeilings,normalizeProductTerms} from './budget.mjs'
+import {normalizeBudgetCeilings,normalizeProductTerms,requireSupportedPriceBounds,UNSUPPORTED_PRICE_BOUNDS} from './budget.mjs'
 const $=id=>document.getElementById(id);
 const node=(tag,value,cls)=>{const el=document.createElement(tag);el.textContent=value;if(cls)el.className=cls;return el};
 const clean=t=>normalizeProductTerms(t.toLowerCase().normalize('NFC').replace(/['‘’ʻʼ\`]/g,'').replace(/[^\p{L}\d]+/gu,' ').trim());
@@ -29,6 +29,7 @@ function norm(q){
 let rules;
 function parse(q){
  q=normalizeBudgetCeilings(q)
+ requireSupportedPriceBounds(q)
  let cap=Infinity,usd=false;
  q=q.replace(new RegExp('(?<![\\p{L}\\p{N}])((?:iphone|айфон|ayfon|macbook|mackbook|макбук|pixel|redmi)\\s+\\d{2})\\s+(?=\\d{3}\\s*'+rules.usd+')','giu'),'$1 · ');
  q=q.replace(rules.amount,(...args)=>{
@@ -78,7 +79,9 @@ function cardFor(p,usd){
 }
 async function search(){
  if(!data)return;
- const [q,cap,usd]=parse($('q').value);
+ let q,cap,usd;
+ try{[q,cap,usd]=parse($('q').value)}
+ catch(err){if(err.message!==UNSUPPORTED_PRICE_BOUNDS)throw err;$('out').replaceChildren();$('status').textContent=err.message;return}
  const query=norm(withoutNegatedCover(q));
  $('out').replaceChildren();
  if(!query){$('status').textContent='Mahsulot nomini yozing.';return}

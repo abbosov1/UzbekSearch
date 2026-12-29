@@ -20,7 +20,7 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 
 from e5 import E5
 from memory_limits import memory_limits, title_memory
-from price_language import normalize_budget_ceilings
+from price_language import normalize_budget_ceilings, require_supported_price_bounds
 
 ROOT = Path(__file__).resolve().parent
 SHARED = ROOT.parent / "PortfolioLab/assets"
@@ -299,6 +299,7 @@ RATE = Decimal(str(RETAIL["usd_uzs"]))
 
 def budget(text, exchange_rate=RATE):
     text = normalize_budget_ceilings(text)
+    require_supported_price_bounds(text)
     # In "iPhone 15 500 USD", 15 is the model. Separate it before parsing grouped amounts.
     text = re.sub(
         rf"\b((?:iphone|айфон|ayfon|macbook|mackbook|макбук|pixel|redmi)\s+\d{{2}})\s+(?=\d{{3}}\s*{USD})",

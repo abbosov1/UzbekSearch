@@ -1,0 +1,34 @@
+{
+  "description": "Explicit lower/range rejection and unchanged upper controls. Authored queries; no seller, current exchange-rate or relevance claim.",
+  "unsupported": [
+    "ноутбук от 500 USD",
+    "noutbuk 500 dollar dan qimmat",
+    "noutbuk 500 dollardan qimmat",
+    "ноутбук от 500 до 800 USD",
+    "MacBook Air 1000 dollardan qimmatroq",
+    "noutbuk 500 dollardan 800 dollargacha",
+    "noutbuk 500 dan 800 dollargacha",
+    "noutbuk 500–800 USD",
+    "ноутбук 500 доллардан қиммат",
+    "noutbuk 500 mingdan yuqori",
+    "noutbuk 200 ming sömdan qimmat",
+    "noutbuk kamida 500 USD",
+    "ноутбук не менее 500 USD",
+    "noutbuk at least 500 USD"
+  ],
+  "controls": [
+    "ноутбук до 500 USD",
+    "noutbuk 800 dollargacha",
+    "noutbuk 500 USD",
+    "noutbuk 800 mingdan ortiq bo'lmasin",
+    "ноутбук 500 доллардан қиммат бўлмасин",
+    "iPhone 15 500 USD",
+    "Samsung Galaxy A34 telefon 6 mln so‘mgacha",
+    "noutbuk 16GB dan oshmasin",
+    "MacBook Air 16/512 1000 USD",
+    "iPhone 12 telefon g‘ilof emas 5 mln so‘mgacha",
+    "Pixel 8 Pro",
+    "noutbuk 500 dollar dan qimmat bo‘lmasin",
+    "noutbuk 500 dollardan qimmat emas"
+  ]
+}

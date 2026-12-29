@@ -25,7 +25,7 @@
 <p style="margin-top:24px"><small id="dates"></small></p>
 <footer><span>Narxlar kuzatuv sanasiga tegishli.</span><a href="https://abbosovm.uz/#projects">Barcha loyihalar ↗</a></footer></main>
 <script type="module">
-import {normalizeBudgetCeilings,normalizeProductTerms} from './budget.mjs'
+import {normalizeBudgetCeilings,normalizeProductTerms,requireSupportedPriceBounds,UNSUPPORTED_PRICE_BOUNDS} from './budget.mjs'
 import {memoryLimits} from './memory.mjs'
 const $=id=>document.getElementById(id);
 const node=(tag,value,cls)=>{const el=document.createElement(tag);el.textContent=value;if(cls)el.className=cls;return el};
@@ -45,6 +45,7 @@ function norm(q){
 let rules;
 function parse(q){
  q=normalizeBudgetCeilings(q)
+ requireSupportedPriceBounds(q)
  let cap=Infinity,usd=false;
  q=q.replace(new RegExp('(?<![\\p{L}\\p{N}])((?:iphone|айфон|ayfon|macbook|mackbook|макбук|pixel|redmi)\\s+\\d{2})\\s+(?=\\d{3}\\s*'+rules.usd+')','giu'),'$1 · ');
  q=q.replace(rules.amount,(...args)=>{
@@ -169,10 +170,13 @@ function cardFor(p,usd){
 }
 async function search(){
  if(!data)return;
- const {stripped:termsOnly,ram,disk}=memoryLimits($('q').value,+$('ram').value,+$('disk').value)
- const [stripped,cap,usd]=parse(termsOnly);
- const query=norm(withoutNegatedCover(stripped).replace(/\b(programming|dasturlash|uchun|kamida|menga|kerak|topib|ber)\b/gi,' ')).replace(/\btelefon\b/g,'smartfon')
  if(saved){$('out').replaceChildren();const watch=state(),items=data.products.filter(p=>watch[p.id]);$('status').textContent=items.length+' ta saqlangan taklif';for(const p of items)$('out').append(cardFor(p,false));return}
+ const {stripped:termsOnly,ram,disk}=memoryLimits($('q').value,+$('ram').value,+$('disk').value)
+ let stripped,cap,usd;
+ try{[stripped,cap,usd]=parse(termsOnly)}
+ catch(err){if(err.message!==UNSUPPORTED_PRICE_BOUNDS)throw err;$('out').replaceChildren();$('status').textContent=err.message;return}
+ const query=norm(withoutNegatedCover(stripped).replace(/\b(programming|dasturlash|uchun|kamida|menga|kerak|topib|ber)\b/gi,' ')).replace(/\btelefon\b/g,'smartfon')
+
 
  $('out').replaceChildren();
  if(!query){$('status').textContent='Mahsulot nomini yozing.';return}
