@@ -1,8 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {normalizeBudgetCeilings,normalizeProductTerms} from './webapp/budget.mjs'
+import {normalizeBudgetCeilings,normalizeProductTerms,requireSupportedPriceBounds,UNSUPPORTED_PRICE_BOUNDS} from './webapp/budget.mjs'
 const {cases,legacy_pattern,legacy_usd}=JSON.parse(readFileSync(new URL('./price_language_cases.json',import.meta.url)))
+const bounds=JSON.parse(readFileSync(new URL('./price_bounds_cases.json',import.meta.url)))
 for(const [q,normalized] of cases) test(q,()=>assert.equal(normalizeBudgetCeilings(q),normalized))
 
 // Exercise the actual embedded parse entry point (without DOM or model), with
@@ -12,7 +13,7 @@ for(const path of ['browser/index.html','webapp/index.html']){
   const start=source.indexOf('function parse(q){'),end=source.indexOf('function eligible(',start)
   const rules={amount:new RegExp(legacy_pattern,'giu'),usd:legacy_usd,currency:new RegExp('^(?:'+legacy_usd+')$','iu')}
   const data={snapshot:{usd_uzs:12000}}
-  const parse=new Function('rules','data','normalizeBudgetCeilings',source.slice(start,end)+';return parse')(rules,data,normalizeBudgetCeilings)
+  const parse=new Function('rules','data','normalizeBudgetCeilings','requireSupportedPriceBounds',source.slice(start,end)+';return parse')(rules,data,normalizeBudgetCeilings,requireSupportedPriceBounds)
   const cleanLine=source.split('\n').find(line=>line.startsWith('const clean='))
   const lexical=new Function('normalizeProductTerms',cleanLine+';return clean')(normalizeProductTerms)
   test(path+' exact revised product aliases',()=>{
@@ -22,6 +23,7 @@ for(const path of ['browser/index.html','webapp/index.html']){
   })
   for(const [q,,clean,cap,usd] of cases){
     test(path+' '+q,()=>{
+      if(bounds.unsupported.includes(q)){assert.throws(()=>parse(q),{message:UNSUPPORTED_PRICE_BOUNDS});return}
       const [text,limit,currency]=parse(q)
       assert.equal(text.replace(/\s+/g,' ').trim(),clean)
       assert.equal(Number.isFinite(limit)?limit:null,cap)
@@ -29,6 +31,14 @@ for(const path of ['browser/index.html','webapp/index.html']){
       if(cap===200000 && /^(simsiz|симсиз)/.test(q)){
         assert.deepEqual([150000,200000,250000].filter(price=>price<=limit),[150000,200000])
       }
+    })
+  }
+  for(const q of bounds.unsupported) test(path+' unsupported '+q,()=>assert.throws(()=>parse(q),{message:UNSUPPORTED_PRICE_BOUNDS}))
+  for(const q of ['noutbuk 500 USD','ноутбук до 500 USD','noutbuk 500 dollargacha','noutbuk 500 dollardan qimmat bo‘lmasin']){
+    test(path+' hard cap retained '+q,()=>{
+      const [,cap,usd]=parse(q)
+      assert.equal(cap,6000000);assert.equal(usd,true)
+      assert.deepEqual([5999999,6000000,6000001].filter(x=>x<=cap),[5999999,6000000])
     })
   }
   // Exercise the full embedded intent + eligibility helper in both browser templates.

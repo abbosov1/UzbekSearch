@@ -36,3 +36,27 @@ def normalize_budget_ceilings(text):
     text = _REVISED_CURRENCY.sub(lambda m: m["number"] + "so‘m", text)
     text = _REVISED_END.sub(lambda m: m["amount"] + " gacha", text)
     return _CEIL.sub(lambda m: m["amount"] + " gacha", text)
+
+
+# Deliberately fail closed for explicit lower/range wording. Do not reinterpret
+# it as a ceiling, and do not claim that arbitrary ranges are implemented.
+# Called AFTER the existing ceiling normalizer: "dan qimmat bo'lmasin" remains
+# a valid upper cap. Require quantified money, not storage or a model number.
+_AMOUNT = rf"(?:{_USD}\s*{_VALUE}(?:\s*{_SCALE})?|{_VALUE}\s*(?:{_SCALE}(?:\s*(?:{_CURRENCY}|s(?:ö|o\u0308)m))?|{_CURRENCY}|s(?:ö|o\u0308)m))"
+_LOWER = rf"(?:qimmat(?:roq)?|қиммат(?:роқ)?|yuqori(?:roq)?|юқори(?:роқ)?|ortiq|ортиқ|k{_O}p|кўп|arzon\s+emas|арзон\s+эмас|boshlab|бошлаб)"
+_LOWER_NEGATION = rf"(?!\s+(?:emas|эмас|b{_O}lmasin|бўлмасин))(?!\w)"
+_UNSUPPORTED = re.compile(
+    rf"(?<![\w.,])(?:(?:от|kamida|камида|не\s+менее|at\s+least)\s+{_AMOUNT}(?!\w)|"
+    rf"от\s+{_VALUE}\s+до\s+{_AMOUNT}(?!\w)|"
+    rf"(?<!не )(?<!not )(?:дороже|больше|свыше|over)\s+{_AMOUNT}(?!\w)|"
+    rf"{_AMOUNT}\s*(?:dan|дан)\s*{_LOWER}{_LOWER_NEGATION}|"
+    rf"(?:{_AMOUNT}|{_VALUE})\s*(?:dan|дан)\s*{_AMOUNT}\s*(?:gacha|гача|{_GACHA})(?!\w)|"
+    rf"{_VALUE}\s*[-–—]\s*{_AMOUNT}(?!\w))",
+    re.IGNORECASE,
+)
+UNSUPPORTED_PRICE_BOUNDS = "Minimal narx yoki narx oralig‘i hozircha qo‘llanmaydi. Faqat yuqori narx chegarasini (gacha) yozing."
+
+
+def require_supported_price_bounds(normalized_text):
+    if _UNSUPPORTED.search(" ".join(normalized_text.split())):
+        raise ValueError(UNSUPPORTED_PRICE_BOUNDS)

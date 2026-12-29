@@ -2,11 +2,12 @@
 import json
 from pathlib import Path
 import unittest
-from price_language import normalize_budget_ceilings
+from price_language import normalize_budget_ceilings, UNSUPPORTED_PRICE_BOUNDS
 from test_rank_memory import build
 
 ROOT = Path(__file__).resolve().parent
 FIXTURE = json.loads((ROOT / "price_language_cases.json").read_text())
+BOUNDS = json.loads((ROOT / "price_bounds_cases.json").read_text())
 MODES = ("keyword", "semantic", "hybrid", "rerank")
 
 
@@ -19,7 +20,11 @@ class BudgetLanguageTests(unittest.TestCase):
         for q, normalized, clean, cap, usd in FIXTURE["cases"]:
             with self.subTest(q=q):
                 self.assertEqual(normalize_budget_ceilings(q), normalized)
-                self.assertEqual(budget(q), (clean, cap, usd))
+                if q in BOUNDS["unsupported"]:
+                    with self.assertRaisesRegex(ValueError, "Minimal narx"):
+                        budget(q)
+                else:
+                    self.assertEqual(budget(q), (clean, cap, usd))
 
     def test_brand_budget_and_memory_filters(self):
         for q, ram, disk, ids in [
@@ -71,3 +76,27 @@ class BudgetLanguageTests(unittest.TestCase):
         empty=engine.rank("simsiz quloqçin 1 sömgaça","keyword")
         self.assertEqual(empty["cap"],1)
         self.assertEqual(empty["results"],[])
+
+    def test_explicit_minimum_or_range_rejected_before_rank(self):
+        engine = build((ROOT / "search.py").read_text(), [
+            ("low", "noutbuk", 5_999_999),
+            ("equal", "noutbuk", 6_000_000),
+            ("high", "noutbuk", 6_000_001),
+        ])
+        # All modes must fail before inference, not just filter the wrong end.
+        engine.encoder.encode = lambda *a, **k: self.fail("unsupported bound invoked encoder")
+        budget = engine.rank.__globals__["budget"]
+        for q in BOUNDS["unsupported"]:
+            with self.subTest(query=q):
+                with self.assertRaises(ValueError) as error:
+                    budget(q)
+                self.assertEqual(str(error.exception), UNSUPPORTED_PRICE_BOUNDS)
+                for mode in MODES:
+                    with self.assertRaisesRegex(ValueError, "Minimal narx"):
+                        engine.rank(q, mode)
+        for q in ["noutbuk 500 USD", "ноутбук до 500 USD", "noutbuk 500 dollargacha",
+                  "noutbuk 500 dollardan qimmat bo‘lmasin"]:
+            with self.subTest(query=q):
+                result = engine.rank(q, "keyword")
+                self.assertEqual(result["cap"], 6_000_000)
+                self.assertEqual({p["id"] for p in result["results"]}, {"low","equal"})
