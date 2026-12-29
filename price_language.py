@@ -43,11 +43,12 @@ def normalize_budget_ceilings(text):
 # Called AFTER the existing ceiling normalizer: "dan qimmat bo'lmasin" remains
 # a valid upper cap. Require quantified money, not storage or a model number.
 _AMOUNT = rf"(?:{_USD}\s*{_VALUE}(?:\s*{_SCALE})?|{_VALUE}\s*(?:{_SCALE}(?:\s*(?:{_CURRENCY}|s(?:ö|o\u0308)m))?|{_CURRENCY}|s(?:ö|o\u0308)m))"
-_LOWER = rf"(?:qimmat(?:roq)?|қиммат(?:роқ)?|yuqori(?:roq)?|юқори(?:роқ)?|ortiq|ортиқ|k{_O}p|кўп|arzon\s+emas|арзон\s+эмас)"
+_LOWER = rf"(?:qimmat(?:roq)?|қиммат(?:роқ)?|yuqori(?:roq)?|юқори(?:роқ)?|ortiq|ортиқ|k{_O}p|кўп|arzon\s+emas|арзон\s+эмас|boshlab|бошлаб)"
 _LOWER_NEGATION = rf"(?!\s+(?:emas|эмас|b{_O}lmasin|бўлмасин))(?!\w)"
 _UNSUPPORTED = re.compile(
     rf"(?<![\w.,])(?:(?:от|kamida|камида|не\s+менее|at\s+least)\s+{_AMOUNT}(?!\w)|"
     rf"от\s+{_VALUE}\s+до\s+{_AMOUNT}(?!\w)|"
+    rf"(?<!не )(?<!not )(?:дороже|больше|свыше|over)\s+{_AMOUNT}(?!\w)|"
     rf"{_AMOUNT}\s*(?:dan|дан)\s*{_LOWER}{_LOWER_NEGATION}|"
     rf"(?:{_AMOUNT}|{_VALUE})\s*(?:dan|дан)\s*{_AMOUNT}\s*(?:gacha|гача|{_GACHA})(?!\w)|"
     rf"{_VALUE}\s*[-–—]\s*{_AMOUNT}(?!\w))",
@@ -57,5 +58,5 @@ UNSUPPORTED_PRICE_BOUNDS = "Minimal narx yoki narx oralig‘i hozircha qo‘llan
 
 
 def require_supported_price_bounds(normalized_text):
-    if _UNSUPPORTED.search(normalized_text):
+    if _UNSUPPORTED.search(" ".join(normalized_text.split())):
         raise ValueError(UNSUPPORTED_PRICE_BOUNDS)

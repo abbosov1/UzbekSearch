@@ -14,7 +14,14 @@
     "noutbuk 200 ming sömdan qimmat",
     "noutbuk kamida 500 USD",
     "ноутбук не менее 500 USD",
-    "noutbuk at least 500 USD"
+    "noutbuk at least 500 USD",
+    "ноутбук дороже 500 USD",
+    "ноутбук больше 500 USD",
+    "ноутбук свыше 500 USD",
+    "noutbuk 500 dollardan boshlab",
+    "noutbuk 500 dollar dan boshlab",
+    "ноутбук 500 доллардан бошлаб",
+    "noutbuk over 500 USD"
   ],
   "controls": [
     "ноутбук до 500 USD",
@@ -29,6 +36,12 @@
     "iPhone 12 telefon g‘ilof emas 5 mln so‘mgacha",
     "Pixel 8 Pro",
     "noutbuk 500 dollar dan qimmat bo‘lmasin",
-    "noutbuk 500 dollardan qimmat emas"
+    "noutbuk 500 dollardan qimmat emas",
+    "ноутбук не дороже 500 USD",
+    "ноутбук не больше 500 USD",
+    "ноутбук не свыше 500 USD",
+    "noutbuk not over 500 USD",
+    "ноутбук не   дороже 500 USD",
+    "noutbuk not  over 500 USD"
   ]
 }

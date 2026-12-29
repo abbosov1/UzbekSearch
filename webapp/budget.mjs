@@ -27,10 +27,10 @@ export function normalizeProductTerms(text) {
 // Lower/range intent must not become a hard upper cap. Run after upper
 // normalization so "dan qimmat bo'lmasin" stays an explicit upper cap.
 const amount=String.raw`(?:${usd}\s*${value}(?:\s*${scale})?|${value}\s*(?:${scale}(?:\s*(?:${currency}|s(?:ö|o\u0308)m))?|${currency}|s(?:ö|o\u0308)m))`
-const lower=String.raw`(?:qimmat(?:roq)?|қиммат(?:роқ)?|yuqori(?:roq)?|юқори(?:роқ)?|ortiq|ортиқ|k${o}p|кўп|arzon\s+emas|арзон\s+эмас)`
+const lower=String.raw`(?:qimmat(?:roq)?|қиммат(?:роқ)?|yuqori(?:roq)?|юқори(?:роқ)?|ortiq|ортиқ|k${o}p|кўп|arzon\s+emas|арзон\s+эмас|boshlab|бошлаб)`
 const lowerNegation=String.raw`(?!\s+(?:emas|эмас|b${o}lmasin|бўлмасин))(?![\p{L}\p{N}_])`
-const unsupported=new RegExp(String.raw`(?<![\p{L}\p{N}_.,])(?:(?:от|kamida|камида|не\s+менее|at\s+least)\s+${amount}(?![\p{L}\p{N}_])|от\s+${value}\s+до\s+${amount}(?![\p{L}\p{N}_])|${amount}\s*(?:dan|дан)\s*${lower}${lowerNegation}|(?:${amount}|${value})\s*(?:dan|дан)\s*${amount}\s*(?:gacha|гача|${gacha})(?![\p{L}\p{N}_])|${value}\s*[-–—]\s*${amount}(?![\p{L}\p{N}_]))`,'iu')
+const unsupported=new RegExp(String.raw`(?<![\p{L}\p{N}_.,])(?:(?:от|kamida|камида|не\s+менее|at\s+least)\s+${amount}(?![\p{L}\p{N}_])|от\s+${value}\s+до\s+${amount}(?![\p{L}\p{N}_])|(?<!не )(?<!not )(?:дороже|больше|свыше|over)\s+${amount}(?![\p{L}\p{N}_])|${amount}\s*(?:dan|дан)\s*${lower}${lowerNegation}|(?:${amount}|${value})\s*(?:dan|дан)\s*${amount}\s*(?:gacha|гача|${gacha})(?![\p{L}\p{N}_])|${value}\s*[-–—]\s*${amount}(?![\p{L}\p{N}_]))`,'iu')
 export const UNSUPPORTED_PRICE_BOUNDS="Minimal narx yoki narx oralig‘i hozircha qo‘llanmaydi. Faqat yuqori narx chegarasini (gacha) yozing."
 export function requireSupportedPriceBounds(normalizedText) {
-  if(unsupported.test(normalizedText))throw new Error(UNSUPPORTED_PRICE_BOUNDS)
+  if(unsupported.test(normalizedText.replace(/\s+/gu,' ')))throw new Error(UNSUPPORTED_PRICE_BOUNDS)
 }

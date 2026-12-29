@@ -1,7 +1,10 @@
 """Native Uzbek upper-budget wording; real rank logic, authored fictional offers."""
+import ast
 import json
 from pathlib import Path
 import unittest
+from typing import Literal
+from fastapi import HTTPException, Query
 from price_language import normalize_budget_ceilings, UNSUPPORTED_PRICE_BOUNDS
 from test_rank_memory import build
 
@@ -100,3 +103,18 @@ class BudgetLanguageTests(unittest.TestCase):
                 result = engine.rank(q, "keyword")
                 self.assertEqual(result["cap"], 6_000_000)
                 self.assertEqual({p["id"] for p in result["results"]}, {"low","equal"})
+
+    def test_local_api_maps_price_bound_error_to_422(self):
+        # Execute the actual route function without initializing the full
+        # global catalog/model. This confirms the existing route error mapping.
+        tree = ast.parse((ROOT / "app.py").read_text())
+        route = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name=="search")
+        route.decorator_list = []
+        tree.body = [route]
+        ns = {"engine": self.engine, "HTTPException": HTTPException, "Query": Query, "Literal": Literal}
+        exec(compile(tree, "app.py", "exec"), ns)
+        for q in BOUNDS["unsupported"]:
+            with self.assertRaises(HTTPException) as error:
+                ns["search"](q, "keyword", 6)
+            self.assertEqual(error.exception.status_code, 422)
+            self.assertEqual(error.exception.detail, UNSUPPORTED_PRICE_BOUNDS)
