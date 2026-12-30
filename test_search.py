@@ -175,3 +175,32 @@ def test_explicit_galaxy_model_and_negated_cover_real_api():
     for item in r.json()["results"]:
         assert item["price"] <= 9_000_000
         assert not (set(expand(item["title"]).split()) & ACCESSORIES)
+
+
+def test_monthly_payment_not_total_price():
+    import pytest
+    from price_language import UNSUPPORTED_MONTHLY_PAYMENT
+
+    for q in [
+  "noutbuk oyiga 500 ming so‘mgacha",
+  "noutbuk 500 ming so‘m/oy",
+  "ноутбук до 500 000 сум в месяц",
+  "noutbuk 10 mln so‘mgacha, oyiga 500 ming so‘m",
+  "ноутбук ойига 500 минг сўм",
+  "noutbuk 500 ming so‘m oyiga",
+  "noutbuk oyiga 100 dollardan oshmasin",
+  "ноутбук в месяц до 500 000 сум",
+  "noutbuk $100/oy",
+  "noutbuk 500 minggacha / oy",
+  "noutbuk 500 ming so‘m / ой",
+  "noutbuk 16 GB RAM oyiga 500 ming so‘m",
+  "noutbuk oyiga 500 ming"
+]:
+        with pytest.raises(ValueError, match=UNSUPPORTED_MONTHLY_PAYMENT):
+            parse(q)
+        response = client.get("/search", params={"q": q})
+        assert response.status_code == 422
+        assert response.json()["detail"] == UNSUPPORTED_MONTHLY_PAYMENT
+
+    for q, cap in [["noutbuk 500 ming so‘mgacha",500000],["noutbuk 10 mln so‘mgacha",10000000],["noutbuk 12 oyga",None],["noutbuk muddatli to‘lov",None],["noutbuk 512 GB 16 GB",None],["MacBook Pro M3",None],["noutbuk oyiga 12 GB",None]]:
+        assert parse(q)[1] == cap

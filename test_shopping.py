@@ -40,3 +40,12 @@ def test_matching_and_watch():
     assert shopping.watch(p["id"], 0) == []
     with pytest.raises(ValueError):
         shopping.watch("missing", 500)
+
+
+def test_monthly_payment_not_cash_price():
+    from price_language import UNSUPPORTED_MONTHLY_PAYMENT
+
+    for q in ["noutbuk oyiga 500 ming so‘mgacha","noutbuk 500 ming so‘m/oy","ноутбук до 500 000 сум в месяц","noutbuk 10 mln so‘mgacha, oyiga 500 ming so‘m","ноутбук ойига 500 минг сўм","noutbuk 500 ming so‘m oyiga","noutbuk oyiga 100 dollardan oshmasin","ноутбук в месяц до 500 000 сум","noutbuk $100/oy","noutbuk 500 minggacha / oy","noutbuk 500 ming so‘m / ой","noutbuk 16 GB RAM oyiga 500 ming so‘m","noutbuk oyiga 500 ming"]:
+        with pytest.raises(ValueError, match=UNSUPPORTED_MONTHLY_PAYMENT):
+            shopping.product_search(q)
+    assert shopping.product_search("noutbuk 10 mln so‘mgacha")["cap"] == 10000000

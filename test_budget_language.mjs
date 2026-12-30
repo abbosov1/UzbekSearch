@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {normalizeBudgetCeilings,normalizeProductTerms,requireSupportedPriceBounds,UNSUPPORTED_PRICE_BOUNDS} from './webapp/budget.mjs'
+import {normalizeBudgetCeilings,normalizeProductTerms,requireSupportedPriceBounds,UNSUPPORTED_PRICE_BOUNDS,UNSUPPORTED_MONTHLY_PAYMENT} from './webapp/budget.mjs'
 const {cases,legacy_pattern,legacy_usd}=JSON.parse(readFileSync(new URL('./price_language_cases.json',import.meta.url)))
 const bounds=JSON.parse(readFileSync(new URL('./price_bounds_cases.json',import.meta.url)))
 for(const [q,normalized] of cases) test(q,()=>assert.equal(normalizeBudgetCeilings(q),normalized))
@@ -41,6 +41,11 @@ for(const path of ['browser/index.html','webapp/index.html']){
       assert.deepEqual([5999999,6000000,6000001].filter(x=>x<=cap),[5999999,6000000])
     })
   }
+  for(const q of ["noutbuk oyiga 500 ming so‘mgacha","noutbuk 500 ming so‘m/oy","ноутбук до 500 000 сум в месяц","noutbuk 10 mln so‘mgacha, oyiga 500 ming so‘m","ноутбук ойига 500 минг сўм","noutbuk 500 ming so‘m oyiga","noutbuk oyiga 100 dollardan oshmasin","ноутбук в месяц до 500 000 сум","noutbuk $100/oy","noutbuk 500 minggacha / oy","noutbuk 500 ming so‘m / ой","noutbuk 16 GB RAM oyiga 500 ming so‘m","noutbuk oyiga 500 ming"]) test(path+' monthly '+q,()=>assert.throws(()=>parse(q),{message:UNSUPPORTED_MONTHLY_PAYMENT}))
+  for(const [q,expected] of [["noutbuk 500 ming so‘mgacha",500000],["noutbuk 10 mln so‘mgacha",10000000],["noutbuk 12 oyga",null],["noutbuk muddatli to‘lov",null],["noutbuk 512 GB 16 GB",null],["MacBook Pro M3",null],["noutbuk oyiga 12 GB",null],["noutbuk 500 USD",6000000]]) test(path+' monthly control '+q,()=>{
+    const [,cap]=parse(q)
+    assert.equal(Number.isFinite(cap)?cap:null,expected)
+  })
   // Exercise the full embedded intent + eligibility helper in both browser templates.
   const normSource=source.slice(source.indexOf('function norm(q){'),source.indexOf('let rules;'))
   const guardStart=source.indexOf('// Explicit Galaxy model codes only')

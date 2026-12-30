@@ -100,3 +100,21 @@ class BudgetLanguageTests(unittest.TestCase):
                 result = engine.rank(q, "keyword")
                 self.assertEqual(result["cap"], 6_000_000)
                 self.assertEqual({p["id"] for p in result["results"]}, {"low","equal"})
+
+
+    def test_monthly_payment_before_any_rank_mode(self):
+        from price_language import UNSUPPORTED_MONTHLY_PAYMENT
+        engine = build((ROOT / "search.py").read_text(), [
+            ("low", "noutbuk", 450000),
+            ("middle", "noutbuk", 8000000),
+            ("high", "noutbuk", 11000000),
+        ])
+        engine.encoder.encode = lambda *a, **k: self.fail("monthly query invoked encoder")
+        for query in ["noutbuk oyiga 500 ming so‘mgacha","noutbuk 500 ming so‘m/oy","ноутбук до 500 000 сум в месяц","noutbuk 10 mln so‘mgacha, oyiga 500 ming so‘m","ноутбук ойига 500 минг сўм","noutbuk 500 ming so‘m oyiga","noutbuk oyiga 100 dollardan oshmasin","ноутбук в месяц до 500 000 сум","noutbuk $100/oy","noutbuk 500 minggacha / oy","noutbuk 500 ming so‘m / ой","noutbuk 16 GB RAM oyiga 500 ming so‘m","noutbuk oyiga 500 ming"]:
+            for mode in MODES:
+                with self.assertRaisesRegex(ValueError, UNSUPPORTED_MONTHLY_PAYMENT):
+                    engine.rank(query, mode)
+        result = engine.rank("noutbuk 10 mln so‘mgacha", "keyword")
+        self.assertEqual({p["id"] for p in result["results"]}, {"low", "middle"})
+        result = engine.rank("noutbuk 500 ming so‘mgacha", "keyword")
+        self.assertEqual({p["id"] for p in result["results"]}, {"low"})

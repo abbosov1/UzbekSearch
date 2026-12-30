@@ -37,6 +37,8 @@ jobs:
           python verify_hosted_intent_browser.py
           git fetch --no-tags --depth=1 origin c1bff36eabf2dc21df63e64799f883f89c2a70d0
           python verify_price_bounds_browser.py
+          git fetch --no-tags --depth=1 origin cab6325eed8f523b847203b65ea73d2528130fee
+          python verify_monthly_budget_browser.py
       - name: Package source only after tests
         if: github.event_name == 'push'
         run: git archive -o UzbekSearch.zip HEAD
