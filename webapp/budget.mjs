@@ -31,6 +31,13 @@ const lower=String.raw`(?:qimmat(?:roq)?|қиммат(?:роқ)?|yuqori(?:roq)?|
 const lowerNegation=String.raw`(?!\s+(?:emas|эмас|b${o}lmasin|бўлмасин))(?![\p{L}\p{N}_])`
 const unsupported=new RegExp(String.raw`(?<![\p{L}\p{N}_.,])(?:(?:от|kamida|камида|не\s+менее|at\s+least)\s+${amount}(?![\p{L}\p{N}_])|от\s+${value}\s+до\s+${amount}(?![\p{L}\p{N}_])|(?<!не )(?<!not )(?:дороже|больше|свыше|over)\s+${amount}(?![\p{L}\p{N}_])|${amount}\s*(?:dan|дан)\s*${lower}${lowerNegation}|(?:${amount}|${value})\s*(?:dan|дан)\s*${amount}\s*(?:gacha|гача|${gacha})(?![\p{L}\p{N}_])|${value}\s*[-–—]\s*${amount}(?![\p{L}\p{N}_]))`,'iu')
 export const UNSUPPORTED_PRICE_BOUNDS="Minimal narx yoki narx oralig‘i hozircha qo‘llanmaydi. Faqat yuqori narx chegarasini (gacha) yozing."
+// A periodic amount is not a cash-price ceiling; require adjacent money.
+const month=String.raw`(?:oyiga|ойига|в\s+месяц)`
+const monthAmount=String.raw`(?:${amount})(?:\s*(?:gacha|гача|${gacha}))?`
+const monthly=new RegExp(String.raw`(?<![\p{L}\p{N}_.,])(?:${month}\s+(?:(?:до|max|under|up\s+to)\s+)?${monthAmount}(?![\p{L}\p{N}_])|${monthAmount}\s*(?:/\s*(?:oy|ой|мес\.?)|${month})(?![\p{L}\p{N}_]))`,'iu')
+export const UNSUPPORTED_MONTHLY_PAYMENT="Oylik muddatli to‘lov bo‘yicha qidiruv hozircha qo‘llanmaydi. Jami narx chegarasini yozing."
 export function requireSupportedPriceBounds(normalizedText) {
-  if(unsupported.test(normalizedText.replace(/\s+/gu,' ')))throw new Error(UNSUPPORTED_PRICE_BOUNDS)
+  const text=normalizedText.replace(/\s+/gu,' ')
+  if(monthly.test(text))throw new Error(UNSUPPORTED_MONTHLY_PAYMENT)
+  if(unsupported.test(text))throw new Error(UNSUPPORTED_PRICE_BOUNDS)
 }
