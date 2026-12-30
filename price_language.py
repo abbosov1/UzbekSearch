@@ -57,6 +57,20 @@ _UNSUPPORTED = re.compile(
 UNSUPPORTED_PRICE_BOUNDS = "Minimal narx yoki narx oralig‘i hozircha qo‘llanmaydi. Faqat yuqori narx chegarasini (gacha) yozing."
 
 
+# A monthly amount is not a full listed price; require adjacent money wording.
+_MONTH = r"(?:oyiga|ойига|в\s+месяц)"
+_MONTH_AMOUNT = rf"(?:{_AMOUNT})(?:\s*(?:gacha|гача|{_GACHA}))?"
+_MONTHLY = re.compile(
+    rf"(?<![\w.,])(?:{_MONTH}\s+(?:(?:до|max|under|up\s+to)\s+)?{_MONTH_AMOUNT}(?!\w)|"
+    rf"{_MONTH_AMOUNT}\s*(?:/\s*(?:oy|ой|мес\.?)|{_MONTH})(?!\w))",
+    re.IGNORECASE,
+)
+UNSUPPORTED_MONTHLY_PAYMENT = "Oylik muddatli to‘lov bo‘yicha qidiruv hozircha qo‘llanmaydi. Jami narx chegarasini yozing."
+
+
 def require_supported_price_bounds(normalized_text):
-    if _UNSUPPORTED.search(" ".join(normalized_text.split())):
+    text = " ".join(normalized_text.split())
+    if _MONTHLY.search(text):
+        raise ValueError(UNSUPPORTED_MONTHLY_PAYMENT)
+    if _UNSUPPORTED.search(text):
         raise ValueError(UNSUPPORTED_PRICE_BOUNDS)
