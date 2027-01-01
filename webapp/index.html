@@ -25,7 +25,7 @@
 <p style="margin-top:24px"><small id="dates"></small></p>
 <footer><span>Narxlar kuzatuv sanasiga tegishli.</span><a href="https://abbosovm.uz/#projects">Barcha loyihalar ↗</a></footer></main>
 <script type="module">
-import {normalizeBudgetCeilings,normalizeProductTerms,requireSupportedPriceBounds,UNSUPPORTED_PRICE_BOUNDS,UNSUPPORTED_MONTHLY_PAYMENT} from './budget.mjs'
+import {normalizeBudgetCeilings,normalizeProductTerms,requireSupportedPriceBounds,UNSUPPORTED_PRICE_BOUNDS,UNSUPPORTED_MONTHLY_PAYMENT,explicitWirelessHeadphones,wirelessHeadphoneTitle} from './budget.mjs'
 import {memoryLimits} from './memory.mjs'
 const $=id=>document.getElementById(id);
 const node=(tag,value,cls)=>{const el=document.createElement(tag);el.textContent=value;if(cls)el.className=cls;return el};
@@ -73,6 +73,7 @@ function withoutNegatedCover(stripped){
  return phone&&!keys.some(t=>rules.accessories.includes(t))?candidate:stripped
 }
 function eligible(keywords,query){
+ if(explicitWirelessHeadphones(keywords))return p=>wirelessHeadphoneTitle(p.clean);
  const brand=keywords.filter(k=>rules.focus.includes(k));
  if(!brand.length)return ()=>true;
  const strictNumbers=brand.some(b=>['macbook','iphone','ipad','galaxy','redmi','pixel','playstation'].includes(b));
@@ -183,6 +184,7 @@ async function search(){
  const keys=query.split(' ').filter(k=>k.length>1&&!rules.stop.includes(k));
  const words=keys.filter(k=>!/^\d+$/.test(k));
  const ok=eligible(keys,query);
+ const wirelessEvidence=explicitWirelessHeadphones(keys);
  const grams=terms(query);
  let emb,mode='Tezkor';
  for(const btn of document.querySelectorAll('form button,input'))btn.disabled=true;
@@ -240,7 +242,7 @@ async function search(){
   items.sort((a,b)=>byPrice?a.p.price-b.p.price:b.score-a.score||a.p.price-b.p.price);
   if($('sort').value)items.sort((a,b)=>($('sort').value==='low'?1:-1)*(a.p.price-b.p.price))
   const limit=cap===Infinity?'':' · ≤ '+(usd?dollars(cap)+' ('+money(cap)+')':money(cap));
-  $('status').textContent=mode+' · '+query+limit+(ram?' · RAM ≥ '+ram+' GB':'')+(disk?' · Disk ≥ '+disk+' GB':'')+' · '+(items.length?items.length+' ta natija':'Mos mahsulot topilmadi')+(byPrice&&items.length?' · arzonidan boshlab':'');
+  $('status').textContent=mode+' · '+query+limit+(ram?' · RAM ≥ '+ram+' GB':'')+(disk?' · Disk ≥ '+disk+' GB':'')+' · '+(items.length?items.length+' ta natija':'Mos mahsulot topilmadi')+(byPrice&&items.length?' · arzonidan boshlab':'')+(wirelessEvidence?' · Simsiz ulanish: sarlavhadagi belgi yoki model oilasi':'');
   let offset=0;
   function showMore(){
    for(const {p} of items.slice(offset,offset+15))$('out').append(cardFor(p,usd));
@@ -254,7 +256,7 @@ async function search(){
   }
   showMore();
   if(!items.length){
-   const reason=minimum<Infinity?'Budjetga mos variant topilmadi. Katalogdagi eng arzon mos taklif '+money(minimum)+' ('+dollars(minimum)+').':cap===Infinity?'Boshqa mahsulot nomini sinab ko‘ring.':'Katalogda shu narxgacha mos mahsulot yo‘q. Narx chegarasini oshirib ko‘ring.';
+   const reason=wirelessEvidence?'Simsiz ulanish belgisi yoki tanish model oilasi ko‘rsatilgan mos quloqchin topilmadi. Faqat katalog sarlavhasi tekshirildi.':minimum<Infinity?'Budjetga mos variant topilmadi. Katalogdagi eng arzon mos taklif '+money(minimum)+' ('+dollars(minimum)+').':cap===Infinity?'Boshqa mahsulot nomini sinab ko‘ring.':'Katalogda shu narxgacha mos mahsulot yo‘q. Narx chegarasini oshirib ko‘ring.';
    $('out').append(node('p',reason));
   }
  }finally{for(const btn of document.querySelectorAll('form button,input'))btn.disabled=false}
