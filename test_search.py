@@ -204,3 +204,14 @@ def test_monthly_payment_not_total_price():
 
     for q, cap in [["noutbuk 500 ming so‘mgacha",500000],["noutbuk 10 mln so‘mgacha",10000000],["noutbuk 12 oyga",None],["noutbuk muddatli to‘lov",None],["noutbuk 512 GB 16 GB",None],["MacBook Pro M3",None],["noutbuk oyiga 12 GB",None]]:
         assert parse(q)[1] == cap
+
+def test_generic_wireless_title_evidence_real_api():
+    from search import clean, wireless_headphone_title
+    for q in ("simsiz quloqchin 300 minggacha","симсиз қулоқчин 300 минггача","до 300000 беспроводные наушники"):
+        for mode in ("keyword","semantic","hybrid","rerank"):
+            response = client.get("/search", params={"q":q,"mode":mode,"k":50})
+            assert response.status_code == 200
+            result = response.json()
+            assert result["cap"] == 300000 and result["catalog_size"] == 6061
+            assert result["results"] and all(p["price"] <= 300000 for p in result["results"])
+            assert all(wireless_headphone_title(clean(p["title"])) for p in result["results"])
