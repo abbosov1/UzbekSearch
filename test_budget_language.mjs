@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {normalizeBudgetCeilings,normalizeProductTerms,requireSupportedPriceBounds,UNSUPPORTED_PRICE_BOUNDS,UNSUPPORTED_MONTHLY_PAYMENT} from './webapp/budget.mjs'
+import {normalizeBudgetCeilings,normalizeProductTerms,requireSupportedPriceBounds,UNSUPPORTED_PRICE_BOUNDS,UNSUPPORTED_MONTHLY_PAYMENT,explicitWirelessHeadphones,wirelessHeadphoneTitle} from './webapp/budget.mjs'
 const {cases,legacy_pattern,legacy_usd}=JSON.parse(readFileSync(new URL('./price_language_cases.json',import.meta.url)))
 const bounds=JSON.parse(readFileSync(new URL('./price_bounds_cases.json',import.meta.url)))
 for(const [q,normalized] of cases) test(q,()=>assert.equal(normalizeBudgetCeilings(q),normalized))
@@ -53,7 +53,7 @@ for(const path of ['browser/index.html','webapp/index.html']){
   const focus=['iphone','galaxy','samsung','redmi','pixel']
   const testRules={focus,models:['pro','max','mini'],accessories:['gilof','chexol','case','kabel','uchun'],stop:['uchun','menga','kerak']}
   const testData={aliases:{'айфон':'iphone','самсунг':'samsung','чехол':'chexol','телефон':'telefon'},alphabet:{'а':'a','э':'e','м':'m','с':'s','ч':'ch','е':'e','х':'x','о':'o','л':'l'}}
-  const {norm,withoutNegatedCover,eligible}=new Function('rules','data','normalizeProductTerms',cleanLine+';'+normSource+guards+';return {norm,withoutNegatedCover,eligible}')(testRules,testData,normalizeProductTerms)
+  const {norm,withoutNegatedCover,eligible}=new Function('rules','data','normalizeProductTerms','explicitWirelessHeadphones','wirelessHeadphoneTitle',cleanLine+';'+normSource+guards+';return {norm,withoutNegatedCover,eligible}')(testRules,testData,normalizeProductTerms,explicitWirelessHeadphones,wirelessHeadphoneTitle)
   function accepts(q,t){
     const query=norm(withoutNegatedCover(q))
     return eligible(query.split(' ').filter(x=>x.length>1&&!testRules.stop.includes(x)),query)({clean:lexical(t),words:lexical(t).split(' ')})
@@ -78,4 +78,14 @@ for(const path of ['browser/index.html','webapp/index.html']){
     assert.equal(accepts('Samsung Galaxy A34 gilof','Samsung Galaxy A33 gilof'),false)
   })
 
+  test(path+' explicit generic wireless title evidence',()=>{
+    for(const title of ['Simsiz quloqchin','Remax simsiz quloqchin simli va simsiz ulanish','Bluetooth garniturasi YESIDO','Apple AirPods Pro','REDMI Buds 8 Active quloqchinlari','Pods 3 simsiz minigarnitura gilof bilan','Беспроводные наушники','Wireless headphones for gaming'])assert.equal(accepts('simsiz quloqchin',title),true,title)
+    for(const title of ['simli quloqchin','quloqchin USB 3.5 mm','Simsiz sichqoncha','Bluetooth aqlli soat','Silikonli gilof quloqchinlar uchun AirPods PRO','AirPods Pro uchun gilof','AirPods Pro case','Anker adapter for Bluetooth headphones','Apple AirPods simli quloqchin']){
+      assert.equal(accepts('simsiz quloqchin',title),false,title)
+      assert.equal(accepts('simsiz quloqchinlar',title),false,title)
+    }
+    assert.equal(accepts('quloqchin','simli quloqchin'),true)
+    assert.equal(accepts('simsiz quloqchin gilof','Simsiz quloqchin gilof'),true)
+    assert.equal(accepts('simli va simsiz quloqchin','simli quloqchin'),true)
+  })
 }
