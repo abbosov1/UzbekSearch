@@ -41,3 +41,32 @@ export function requireSupportedPriceBounds(normalizedText) {
   if(monthly.test(text))throw new Error(UNSUPPORTED_MONTHLY_PAYMENT)
   if(unsupported.test(text))throw new Error(UNSUPPORTED_PRICE_BOUNDS)
 }
+
+/* A generic wireless-headphone request uses title evidence; named models,
+   accessory and mixed requests retain prior ranking. */
+export function explicitWirelessHeadphones(keys) {
+ const set=new Set(keys)
+ return set.size===2&&set.has('simsiz')&&(set.has('quloqchin')||set.has('quloqchinlar'))
+}
+const headphoneWord=/^(?:quloqchin|қулоқчин|naushnik|наушник|minigarnitur|earbuds|headphones)/
+const headsetWord=/^(?:garnitur|гарнитур)/
+const headsetContext=/^(?:oyin|geym|gam|mikrofon|микрофон|ўйин|уйин|bluetooth|headset)/
+const wirelessWord=/^(?:simsiz|симсиз|bluetooth|tws|wireless)$|^беспроводн/
+const accessoryWord=/^(?:gilof|ғилоф|chexol|chehol|чехол|case|adapter|kabel|кабель|zaryadlovchi|quvvatlagich)/
+export function wirelessHeadphoneTitle(title) {
+ const words=title.split(' ')
+ const family=words.includes('airpods')||/(?:^| )(?:redmi|galaxy|pixel) buds(?: |$)/.test(title)
+ const headset=words.some(w=>headphoneWord.test(w))||words.some(w=>headsetWord.test(w))&&words.some(w=>headsetContext.test(w))
+ const wireless=words.some(w=>wirelessWord.test(w))
+ if(!(family||headset)||!(family||wireless)||!wireless&&words.some(w=>['simli','симли','wired'].includes(w)||/^проводн/.test(w)))return false
+ const lead=words[0]?.startsWith('silikon')?words[1]:words[0]
+ if(accessoryWord.test(lead||''))return false
+ for(let i=0;i<words.length-1;i++){
+  if((headphoneWord.test(words[i])||words[i]==='airpods'||words[i]==='buds')&&words[i+1]==='uchun')return false
+  if((headphoneWord.test(words[i])||words[i]==='airpods'||words[i]==='buds')&&accessoryWord.test(words[i+1])&&words[i+2]!=='bilan')return false
+ }
+ if(words.some(w=>accessoryWord.test(w))&&/(?:^| )(?:for|для) (?:bluetooth |wireless |беспроводн\p{L}* )?(?:headphones|наушник\p{L}*|earbuds|airpods)(?: |$)/u.test(title))return false
+ if(family&&/(?:^| )(?:airpods|(?:redmi|galaxy|pixel) buds)(?: (?:pro|max|plus|lite|active|[0-9]+)){0,3} (?:uchun|для|for)(?: |$)/.test(title)&&words.some(w=>accessoryWord.test(w)))return false
+ if(family&&!wireless&&/(?:^| )(?:airpods|(?:redmi|galaxy|pixel) buds)(?: (?:pro|max|plus|lite|active|[0-9]+)){0,3} (?:gilof|chexol|chehol|case|adapter|kabel)(?: |$)/.test(title)&&!title.includes(' bilan'))return false
+ return true
+}
