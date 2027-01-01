@@ -154,5 +154,22 @@ class ExplicitIntentTests(unittest.TestCase):
         self.assertIn("tv", self.ids("Samsung televizor A34 6 mln so‘mgacha"))
         self.assertEqual(self.ids("Galaxy A34 1 so‘mgacha"), set())
 
+class WirelessHeadphoneIntentTests(unittest.TestCase):
+    def test_explicit_title_evidence_all_modes(self):
+        rows = [("wireless","Simsiz quloqchinlar",90000),("dual","Remax simsiz quloqchini simli va simsiz ulanish",150000),("family","REDMI Buds 8 Active quloqchinlari",190000),("headset","YESIDO simsiz Bluetooth garniturasi",100000),("bundle","Pods simsiz minigarnitura gilof bilan",110000),("wired","Simli quloqchin",16000),("unknown","Quloqchin USB 3.5 mm",20000),("mouse","Simsiz sichqoncha",30000),("case","Silikonli gilof quloqchinlar uchun AirPods Pro",40000),("family_case","AirPods Pro uchun gilof",40000),("adapter","Anker adapter for Bluetooth headphones",40000),("expensive","simsiz quloqchin",500000)]
+        engine = build(Path("search.py").read_text(), rows)
+        allowed = {"wireless","dual","family","headset","bundle"}
+        for q in ("simsiz quloqchin 300 minggacha","simsiz quloqchinlar 300 minggacha","симсиз қулоқчин 300 минггача","до 300000 беспроводные наушники","simsiz quloqçin 300 ming sömgacha"):
+            for mode in ("keyword","semantic","hybrid","rerank"):
+                result = engine.rank(q, mode, 50)
+                ids = {p["id"] for p in result["results"]}
+                self.assertTrue(ids)
+                self.assertLessEqual(ids, allowed)
+                self.assertTrue(all(p["price"] <= result["cap"] == 300000 for p in result["results"]))
+                if mode != "keyword": self.assertEqual(ids, allowed)
+        for q in ("quloqchin 300 minggacha","simli quloqchin 300 minggacha","simli va simsiz quloqchin 300 minggacha","simsiz quloqchin gilof 300 minggacha"):
+            self.assertIn("wired", {p["id"] for p in engine.rank(q,"semantic",50)["results"]})
+        self.assertEqual(engine.rank("simsiz quloqchin 1 so‘mgacha","keyword",50)["results"], [])
+
 
 if __name__=="__main__": unittest.main()
