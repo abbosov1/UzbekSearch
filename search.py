@@ -361,6 +361,46 @@ def without_negated_cover(text):
     return text
 
 
+
+# Explicit generic wireless-headphone title evidence, not verified specifications.
+def explicit_wireless_headphones(terms):
+    return len(terms) == 2 and "simsiz" in terms and bool(terms & {"quloqchin", "quloqchinlar"})
+
+
+_HEADPHONE_WORD = re.compile(r"^(?:quloqchin|қулоқчин|naushnik|наушник|minigarnitur|earbuds|headphones)")
+_HEADSET_WORD = re.compile(r"^(?:garnitur|гарнитур)")
+_HEADSET_CONTEXT = re.compile(r"^(?:oyin|geym|gam|mikrofon|микрофон|ўйин|уйин|bluetooth|headset)")
+_WIRELESS_WORD = re.compile(r"^(?:simsiz|симсиз|bluetooth|tws|wireless)$|^беспроводн")
+_ACCESSORY_WORD = re.compile(r"^(?:gilof|ғилоф|chexol|chehol|чехол|case|adapter|kabel|кабель|zaryadlovchi|quvvatlagich)")
+
+
+def wireless_headphone_title(title):
+    words = title.split()
+    family = "airpods" in words or bool(re.search(r"(?:^| )(?:redmi|galaxy|pixel) buds(?: |$)", title))
+    headset = any(_HEADPHONE_WORD.match(w) for w in words) or (
+        any(_HEADSET_WORD.match(w) for w in words) and any(_HEADSET_CONTEXT.match(w) for w in words)
+    )
+    wireless = any(_WIRELESS_WORD.match(w) for w in words)
+    if not (family or headset) or not (family or wireless) or (not wireless and any(w in {"simli", "симли", "wired"} or w.startswith("проводн") for w in words)):
+        return False
+    lead = words[1] if len(words) > 1 and words[0].startswith("silikon") else (words[0] if words else "")
+    if _ACCESSORY_WORD.match(lead):
+        return False
+    for i in range(len(words) - 1):
+        if _HEADPHONE_WORD.match(words[i]) or words[i] in {"airpods", "buds"}:
+            if words[i + 1] == "uchun":
+                return False
+            if _ACCESSORY_WORD.match(words[i + 1]) and (i + 2 >= len(words) or words[i + 2] != "bilan"):
+                return False
+    if any(_ACCESSORY_WORD.match(w) for w in words) and re.search(r"(?:^| )(?:for|для) (?:bluetooth |wireless |беспроводн\w* )?(?:headphones|наушник\w*|earbuds|airpods)(?: |$)", title):
+        return False
+    if family and re.search(r"(?:^| )(?:airpods|(?:redmi|galaxy|pixel) buds)(?: (?:pro|max|plus|lite|active|[0-9]+)){0,3} (?:uchun|для|for)(?: |$)", title) and any(_ACCESSORY_WORD.match(w) for w in words):
+        return False
+    if family and not wireless and re.search(r"(?:^| )(?:airpods|(?:redmi|galaxy|pixel) buds)(?: (?:pro|max|plus|lite|active|[0-9]+)){0,3} (?:gilof|chexol|chehol|case|adapter|kabel)(?: |$)", title) and " bilan" not in title:
+        return False
+    return True
+
+
 def matches(query, words, title, exact_models=()):
     focus = query & FOCUS
     if focus:
@@ -496,6 +536,8 @@ class Search:
                 [i for i in mask if matches(terms, self.tokens[i], self.titles[i], exact_models)],
                 dtype=int,
             )
+        if explicit_wireless_headphones(terms):
+            mask = np.asarray([i for i in mask if wireless_headphone_title(self.titles[i])], dtype=int)
         if mode == "keyword":
             score = (self.words @ self.word.transform([query]).T).toarray().ravel()
             # Preserve literal matches, including Cyrillic catalog titles. Only
