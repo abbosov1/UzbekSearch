@@ -39,6 +39,8 @@ jobs:
           python verify_price_bounds_browser.py
           git fetch --no-tags --depth=1 origin cab6325eed8f523b847203b65ea73d2528130fee
           python verify_monthly_budget_browser.py
+          git fetch --no-tags --depth=1 origin 91072e5cec45768cb643eee629ca0d772e010be4
+          python verify_wireless_browser.py
       - name: Package source only after tests
         if: github.event_name == 'push'
         run: git archive -o UzbekSearch.zip HEAD
